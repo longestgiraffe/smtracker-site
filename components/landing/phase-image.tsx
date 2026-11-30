@@ -6,10 +6,10 @@
 // the camera's grain. In the app you edit the outline over a fixed image, never the cell, so the image stays still
 // and only the outline moves over it.
 //
-// Drawn once in the browser into a small canvas, then placed in the SVG as a pixelated image (the server renders
-// nothing, so nothing can mismatch).
+// Drawn once in the browser into a small canvas, then set on the SVG's image as a pixelated picture (the server
+// renders an empty image, so nothing can mismatch).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 /** A cell: its center line (two points for a straight rod, more for a bent one) and its width, in drawing units. */
 export type PhaseShape = { line: [number, number][]; w: number };
@@ -84,14 +84,15 @@ export function PhaseImage({
   sub: number;
   scale: number;
 }) {
-  const [href, setHref] = useState<string>();
+  // the image is drawn in the browser, then handed straight to the <image> element (an update to the page, not to
+  // React's state, so nothing renders twice); on the server, and until then, it has no picture
+  const ref = useRef<SVGImageElement>(null);
   useEffect(() => {
-    setHref(render(width, height, shapes, sub, scale));
+    ref.current?.setAttribute('href', render(width, height, shapes, sub, scale));
   }, [width, height, shapes, sub, scale]);
-  if (!href) return null;
   return (
     <image
-      href={href}
+      ref={ref}
       x="0"
       y="0"
       width={width}
