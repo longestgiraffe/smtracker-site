@@ -1,6 +1,6 @@
 // The MDX pieces the manual needs, styled to sit on Fumadocs' defaults (Components board of the design canvas).
 import Link from 'next/link';
-import { useId, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { AppWindow, Ban, File as FileIcon, Folder as FolderIcon, Info, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import {
@@ -250,6 +250,16 @@ const art = {
   spot: SpotIllustration,
 } satisfies Record<string, ComponentType<{ title?: string }>>;
 
+/** Each illustration sits on its chapter's pastel (app/global.css, [data-chapter]). */
+const chapterOf: Record<keyof typeof art, string> = {
+  tracking: 'tracking',
+  spot: 'tracking',
+  outlines: 'outlines',
+  analysis: 'analysis',
+  figures: 'analysis',
+  folders: 'start',
+};
+
 export function IllustratedCards({ children }: { children: ReactNode }) {
   return <div className="not-prose my-6 grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>;
 }
@@ -268,7 +278,10 @@ export function IllustratedCard({
   const Art = art[illustration];
   return (
     <Link href={href} data-card className="group flex flex-col gap-2.5 no-underline">
-      <span className="overflow-hidden rounded-2xl ring-1 ring-transparent transition group-hover:ring-em-border">
+      <span
+        data-chapter={chapterOf[illustration]}
+        className="overflow-hidden rounded-2xl ring-1 ring-transparent transition group-hover:ring-(--ill-hover)"
+      >
         <Art title="" />
       </span>
       <span className="text-base font-semibold text-fd-foreground">{title}</span>
@@ -284,7 +297,7 @@ export function Illustration({ name, caption }: { name: keyof typeof art; captio
   const Art = art[name];
   return (
     <figure className="not-prose my-6">
-      <div className="overflow-hidden rounded-[20px]">
+      <div data-chapter={chapterOf[name]} className="overflow-hidden rounded-[20px]">
         <Art title="" />
       </div>
       {caption ? (
@@ -295,25 +308,9 @@ export function Illustration({ name, caption }: { name: keyof typeof art; captio
 }
 
 /* ---------- Pipeline ---------- */
-// Pipeline board: emission-50 ground under a dashed 24 px pixel grid, white boxes with a 1.25 px emission-600
-// line and a 36 px icon tile, emission-600 connectors with filled heads. The input is dashed (never changed);
-// the analysis, where the branches meet, is filled emission-100.
-
-/** The illustration ground: emission-50 under a 24 px grid dashed 2 3 in emission-200. */
-export function GridGround({ className }: { className?: string }) {
-  const id = useId().replace(/:/g, '');
-  return (
-    <svg aria-hidden="true" className={cn('pointer-events-none absolute inset-0 size-full', className)}>
-      <defs>
-        <pattern id={`${id}-g`} width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M24 0V24M0 24H24" fill="none" stroke="var(--ill-grid)" strokeWidth="1" strokeDasharray="2 3" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="var(--ill-ground)" />
-      <rect width="100%" height="100%" fill={`url(#${id}-g)`} />
-    </svg>
-  );
-}
+// Pipeline board: a white ground with a hairline frame, white cards with a gray hairline edge and a soft shadow, each
+// with a 36 px icon tile, joined by thin gray connectors with rounded turns. The input is dashed (never changed); the
+// analysis, where the branches meet, is filled light gray.
 
 const tileGlyph = {
   folder: (
@@ -373,9 +370,11 @@ function Box({
   return (
     <div
       className={cn(
-        'relative flex flex-col gap-3 rounded-xl border-[1.25px] border-(--ill-line) p-4 text-[13px] leading-[19px] @6xl:flex-row @6xl:items-center',
-        variant === 'input' && 'border-dashed',
-        variant === 'focus' ? 'bg-(--ill-fill) text-em-body' : 'bg-(--ill-paper) text-fg-secondary',
+        'relative flex flex-col gap-3 rounded-[14px] border p-4 text-[13px] leading-[19px] @6xl:flex-row @6xl:items-center',
+        variant === 'input'
+          ? 'border-dashed border-(--ill-edge-strong)'
+          : 'border-(--ill-edge) shadow-(--ill-card-shadow)',
+        variant === 'focus' ? 'bg-(--ill-fill) text-(--ill-ink)' : 'bg-(--ill-paper) text-fg-secondary',
         className,
       )}
     >
@@ -389,30 +388,40 @@ function Box({
 }
 
 function Writes({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn('block font-mono text-xs leading-[18px] text-em-text', className)}>{children}</span>;
+  return <span className={cn('block font-mono text-[11.5px] leading-[17px] text-fd-muted-foreground', className)}>{children}</span>;
 }
 
-/* Connector strokes: 2 px emission-600, drawn with positioned rules so they follow the boxes at any width. */
-const rule = 'absolute bg-(--ill-line)';
+/* Connectors: 1.5 px mid-gray lines with small filled heads, drawn with positioned spans so they follow the boxes at
+   any width; where a line turns, the span's border turns a rounded corner. */
+const W = 1.5;
+const wire = 'absolute border-(--ill-wire)';
+const at = (y: string) => `calc(${y} - ${W / 2}px)`;
 function Head({ style }: { style: CSSProperties }) {
   return (
-    <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="absolute -translate-y-1/2" style={style}>
-      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ill-line)" />
+    <svg width="7" height="8" viewBox="0 0 7 8" aria-hidden="true" className="absolute -translate-y-1/2" style={style}>
+      <path d="M0 0.5 L7 4 L0 7.5 Z" fill="var(--ill-wire)" />
     </svg>
   );
 }
-// Two equal rows with a 16 px gap; each branch box leaves 48 px below it for its "writes" label.
+// Two equal rows with a 16 px gap; each branch box is centered in its row above the 48 px left for its "writes" label.
 const Y1 = 'calc((100% - 16px) / 4 - 24px)';
 const Y2 = 'calc((100% - 16px) * 0.75 + 16px - 24px)';
 const MID = 'calc((100% - 48px) / 2)';
+const line = { borderTopWidth: W };
+const R = 10;
 
 function Fork() {
   return (
     <div aria-hidden="true" className="relative row-span-2">
-      <span className={rule} style={{ left: 0, width: '50%', top: MID, height: 2, marginTop: -1 }} />
-      <span className={rule} style={{ left: 'calc(50% - 1px)', width: 2, top: Y1, bottom: `calc(100% - ${Y2})` }} />
-      <span className={rule} style={{ left: '50%', right: 6, top: Y1, height: 2, marginTop: -1 }} />
-      <span className={rule} style={{ left: '50%', right: 6, top: Y2, height: 2, marginTop: -1 }} />
+      <span className={wire} style={{ ...line, left: 0, width: '50%', top: at(MID) }} />
+      <span
+        className={wire}
+        style={{ left: '50%', right: 6, top: at(Y1), bottom: `calc(100% - ${MID})`, borderTopWidth: W, borderLeftWidth: W, borderTopLeftRadius: R }}
+      />
+      <span
+        className={wire}
+        style={{ left: '50%', right: 6, top: MID, bottom: `calc(100% - ${Y2} - ${W / 2}px)`, borderBottomWidth: W, borderLeftWidth: W, borderBottomLeftRadius: R }}
+      />
       <Head style={{ right: 0, top: Y1 }} />
       <Head style={{ right: 0, top: Y2 }} />
     </div>
@@ -422,10 +431,15 @@ function Fork() {
 function Merge() {
   return (
     <div aria-hidden="true" className="relative row-span-2">
-      <span className={rule} style={{ left: 0, width: '50%', top: Y1, height: 2, marginTop: -1 }} />
-      <span className={rule} style={{ left: 0, width: '50%', top: Y2, height: 2, marginTop: -1 }} />
-      <span className={rule} style={{ left: 'calc(50% - 1px)', width: 2, top: Y1, bottom: `calc(100% - ${Y2})` }} />
-      <span className={rule} style={{ left: '50%', right: 6, top: MID, height: 2, marginTop: -1 }} />
+      <span
+        className={wire}
+        style={{ left: 0, right: '50%', top: at(Y1), bottom: `calc(100% - ${MID})`, borderTopWidth: W, borderRightWidth: W, borderTopRightRadius: R }}
+      />
+      <span
+        className={wire}
+        style={{ left: 0, right: '50%', top: MID, bottom: `calc(100% - ${Y2} - ${W / 2}px)`, borderBottomWidth: W, borderRightWidth: W, borderBottomRightRadius: R }}
+      />
+      <span className={wire} style={{ ...line, left: '50%', right: 6, top: at(MID) }} />
       <Head style={{ right: 0, top: MID }} />
     </div>
   );
@@ -434,7 +448,7 @@ function Merge() {
 function Straight() {
   return (
     <div aria-hidden="true" className="relative row-span-2">
-      <span className={rule} style={{ left: 0, right: 6, top: MID, height: 2, marginTop: -1 }} />
+      <span className={wire} style={{ ...line, left: 0, right: 6, top: at(MID) }} />
       <Head style={{ right: 0, top: MID }} />
     </div>
   );
@@ -442,9 +456,9 @@ function Straight() {
 
 function Down() {
   return (
-    <svg aria-hidden="true" width="12" height="28" viewBox="0 0 12 28" className="mx-auto block">
-      <path d="M6 0V20" stroke="var(--ill-line)" strokeWidth="2" />
-      <path d="M1 19 L6 28 L11 19 Z" fill="var(--ill-line)" />
+    <svg aria-hidden="true" width="12" height="24" viewBox="0 0 12 24" className="mx-auto block">
+      <path d="M6 0V17" stroke="var(--ill-wire)" strokeWidth="1.5" />
+      <path d="M2.5 16.5 L6 24 L9.5 16.5 Z" fill="var(--ill-wire)" />
     </svg>
   );
 }
@@ -463,9 +477,11 @@ type StageKey = keyof typeof stages;
 function BranchCell({ k }: { k: StageKey }) {
   const st = stages[k];
   return (
-    <div className="relative flex min-w-0 flex-col pb-12">
-      <Box {...st} className="flex-1" />
-      {'writes' in st ? <Writes className="absolute bottom-0 left-0 h-12 pt-2">{st.writes}</Writes> : null}
+    <div className="flex min-w-0 flex-col justify-center pb-12">
+      <div className="relative">
+        <Box {...st} />
+        {'writes' in st ? <Writes className="absolute top-full left-0 pt-2">{st.writes}</Writes> : null}
+      </div>
     </div>
   );
 }
@@ -511,8 +527,8 @@ export function Pipeline({
           {description ? <span className="text-[15px] leading-[22px] text-fd-muted-foreground">{description}</span> : null}
         </figcaption>
       ) : null}
-      <div className="relative isolate overflow-hidden rounded-[20px] p-6 @3xl:px-8 @3xl:pt-8 @3xl:pb-4">
-        <GridGround className="-z-10" />
+      <div className="relative isolate sm-diagram overflow-hidden rounded-[20px] p-6 @3xl:px-8 @3xl:pt-12 @3xl:pb-0">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-(--ill-ground)" />
         {/* Wide: the branching layout of the board */}
         <div className="hidden grid-cols-[minmax(0,1fr)_40px_minmax(0,1.1fr)_40px_minmax(0,1fr)_40px_minmax(0,1fr)] grid-rows-[1fr_1fr] gap-y-4 @3xl:grid">
           <SingleCell k="input" />

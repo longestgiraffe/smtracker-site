@@ -2,7 +2,7 @@
 // emission-50 ground under a 24-unit grid dashed 2 3 in emission-200; 1.25 lines in emission-600 for objects,
 // 1.5 in emission-700 for tracks and fits; emission-300 only where light is. No words inside a drawing except
 // panel letters and the odd number; the caption under it carries the meaning.
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 const LINE = 'var(--ill-line)';
@@ -26,22 +26,15 @@ function Diagram({
   caption?: ReactNode;
   children: ReactNode;
 }) {
-  const id = useId().replace(/:/g, '');
   return (
     <figure className="not-prose my-6">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={label}
-        className="block h-auto w-full overflow-hidden rounded-[20px]"
+        className="block h-auto w-full sm-diagram overflow-hidden rounded-[20px]"
       >
-        <defs>
-          <pattern id={`${id}-grid`} width="24" height="24" patternUnits="userSpaceOnUse">
-            <path d="M24 0V24M0 24H24" fill="none" stroke={GRID} strokeWidth="1" strokeDasharray="2 3" />
-          </pattern>
-        </defs>
         <rect width={width} height={height} fill="var(--ill-ground)" />
-        <rect width={width} height={height} fill={`url(#${id}-grid)`} />
         {children}
       </svg>
       {caption ? (
@@ -325,7 +318,7 @@ export function Flow({
 }) {
   return (
     <figure className="not-prose @container my-6">
-      <div className="relative isolate overflow-hidden rounded-[20px] p-5 @2xl:p-6">
+      <div className="relative isolate sm-diagram overflow-hidden rounded-[20px] p-5 @2xl:p-6">
         <FlowGround />
         <ol className="flex flex-col items-stretch gap-2 @2xl:flex-row @2xl:items-center @2xl:gap-0">
           {steps.map((s, i) => (
@@ -333,14 +326,14 @@ export function Flow({
               {i > 0 ? <Arrow /> : null}
               <div
                 className={cn(
-                  'min-w-0 flex-1 rounded-xl border-[1.25px] border-(--ill-line) p-3.5 text-[13px] leading-[19px]',
-                  s.dashed && 'border-dashed',
-                  s.focus ? 'bg-(--ill-fill) text-em-body' : 'bg-(--ill-paper) text-fg-secondary',
+                  'min-w-0 flex-1 rounded-[14px] border p-3.5 text-[13px] leading-[19px]',
+                  s.dashed ? 'border-dashed border-(--ill-edge-strong)' : 'border-(--ill-edge) shadow-(--ill-card-shadow)',
+                  s.focus ? 'bg-(--ill-fill) text-(--ill-ink)' : 'bg-(--ill-paper) text-fg-secondary',
                 )}
               >
                 <b className="block text-[15px] leading-[21px] font-semibold text-fd-foreground">{s.title}</b>
                 {s.body}
-                {s.mono ? <span className="mt-1 block font-mono text-xs leading-[18px] text-em-text">{s.mono}</span> : null}
+                {s.mono ? <span className="mt-1 block font-mono text-xs leading-[18px] text-fd-muted-foreground">{s.mono}</span> : null}
               </div>
             </li>
           ))}
@@ -354,26 +347,15 @@ export function Flow({
 }
 
 function FlowGround() {
-  const id = useId().replace(/:/g, '');
-  return (
-    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 size-full">
-      <defs>
-        <pattern id={`${id}-g`} width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M24 0V24M0 24H24" fill="none" stroke={GRID} strokeWidth="1" strokeDasharray="2 3" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="var(--ill-ground)" />
-      <rect width="100%" height="100%" fill={`url(#${id}-g)`} />
-    </svg>
-  );
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-(--ill-ground)" />;
 }
 
 function Arrow() {
   return (
     <span aria-hidden="true" className="flex shrink-0 items-center justify-center py-1 @2xl:w-9 @2xl:py-0">
       <svg width="24" height="24" viewBox="0 0 24 24" className="rotate-90 @2xl:rotate-0">
-        <path d="M2 12H17" stroke={LINE} strokeWidth="2" />
-        <path d="M15 7 L23 12 L15 17 Z" fill={LINE} />
+        <path d="M3 12H16" stroke="var(--ill-wire)" strokeWidth="1.5" />
+        <path d="M15.5 8.5 L23 12 L15.5 15.5 Z" fill="var(--ill-wire)" />
       </svg>
     </span>
   );

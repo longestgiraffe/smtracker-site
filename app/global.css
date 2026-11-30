@@ -61,15 +61,18 @@
   --fg-table: #404040; /* table cells: a step darker than secondary, for 15px text */
   --landing-body: #404040; /* the landing page's body copy (always light): 10.4:1 on white, a step under the titles */
 
-  /* Illustration palette */
-  --ill-ground: #f5fae6;
-  --ill-grid: #d2e99a;
-  --ill-fill: #e6f3c2;
-  --ill-line: #5f8412;
-  --ill-track: #4a6810;
-  --ill-spot: #b5da55;
-  --ill-spot-strong: #7fa81c;
-  --ill-ink: #2c3e0a;
+  /* Illustration palette: black-and-white structure for the diagrams (chapter illustrations take their chapter's
+     pastel, [data-chapter] below), and the data drawn as light: molecules and tracks in one orange accent with a soft
+     glow (a molecule's point-spread function), so the life of a picture sits in its data. */
+  --ill-ground: #ffffff;
+  --ill-grid: #e9e9e9;
+  --ill-fill: #f3f3f3;
+  --ill-line: #1f1f1f;
+  --ill-track: #c94f25;
+  --ill-spot: #f0b496;
+  --ill-spot-strong: #e05a2b;
+  --ill-glow: rgb(232 96 48 / 0.55);
+  --ill-ink: #171717;
   --ill-paper: #ffffff;
 
   /* Status ("Example data", warnings) */
@@ -119,15 +122,16 @@
   --fg-secondary: #d4d4d4;
   --fg-table: #e5e5e5;
 
-  /* Five values swap; the drawing itself does not change. In the dark the spot glows. */
-  --ill-ground: #10150a;
-  --ill-grid: #23300d;
-  --ill-fill: #1b2509;
-  --ill-line: #8fbf2a;
-  --ill-track: #8fbf2a;
-  --ill-spot: #d4f27a;
-  --ill-spot-strong: #d4f27a;
-  --ill-ink: #d4f27a;
+  /* The notebook in the dark: light sage ink, and the data glowing brighter. */
+  --ill-ground: #0f0f0f;
+  --ill-grid: #262626;
+  --ill-fill: #1c1c1c;
+  --ill-line: #d9d9d9;
+  --ill-track: #ff8a5c;
+  --ill-spot: #9a4b2e;
+  --ill-spot-strong: #ff8a5c;
+  --ill-glow: rgb(255 120 70 / 0.6);
+  --ill-ink: #ededed;
   --ill-paper: #171717;
 
   --amber-bg: #231a07;
@@ -374,11 +378,11 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   font-size: 16px;
   line-height: 28px;
   /* Inter is variable: a touch heavier than regular, so body text holds up on macOS's thin smoothing. */
-  font-weight: 450;
+  font-weight: 425;
 }
 /* Bold keeps its distance from the heavier body. */
 .prose :where(strong, b) {
-  font-weight: 700;
+  font-weight: 650;
 }
 .prose :where(h2) {
   font-size: 24px;
@@ -667,4 +671,107 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
    keeps 24 px from the links (Fumadocs leaves 8). The switch sits in the last group of the bar's right side. */
 #nd-subnav [data-header-body] > div:last-child > div:last-child {
   margin-inline-start: 1rem;
+}
+
+/* One pastel per chapter: an illustration sits on its chapter's color, so the color says where you are (peach:
+   Image preparation and Tracking; mint: Cell outlines; lilac: Analysis; sky: Get started). The grid and fills are
+   tints of the same pastel and the ink a deep shade of it; only the data keeps one color, the accent, everywhere. */
+[data-chapter='tracking'] {
+  --ill-ground: #fdebe2; --ill-grid: #f4cdbb; --ill-fill: #fadccf; --ill-line: #7a3420; --ill-ink: #5e2717;
+}
+[data-chapter='outlines'] {
+  --ill-ground: #e6f2dd; --ill-grid: #c7e0b6; --ill-fill: #f4faef; --ill-line: #2e6a2a; --ill-ink: #1f4d1c;
+}
+[data-chapter='analysis'] {
+  --ill-ground: #eeeaf8; --ill-grid: #d5ccef; --ill-fill: #e2dbf6; --ill-line: #43398a; --ill-ink: #2f2766;
+}
+[data-chapter='start'] {
+  --ill-ground: #e7f0f8; --ill-grid: #c6d9ec; --ill-fill: #d8e6f4; --ill-line: #23507e; --ill-ink: #173a5e;
+}
+.dark [data-chapter='tracking'] {
+  --ill-ground: #2a1d17; --ill-grid: #43302a; --ill-fill: #3a2820; --ill-line: #f2b49a; --ill-ink: #f7cdb9;
+}
+.dark [data-chapter='outlines'] {
+  --ill-ground: #19241a; --ill-grid: #2c3d2c; --ill-fill: #233225; --ill-line: #b7dca0; --ill-ink: #cde9bb;
+}
+.dark [data-chapter='analysis'] {
+  --ill-ground: #201d2c; --ill-grid: #353049; --ill-fill: #2b2740; --ill-line: #c4b8f0; --ill-ink: #d8cff7;
+}
+.dark [data-chapter='start'] {
+  --ill-ground: #172029; --ill-grid: #283646; --ill-fill: #1f2c39; --ill-line: #a9c8e6; --ill-ink: #c3d9ee;
+}
+:root { --ill-shadow: rgb(0 0 0 / 0.12); }
+.dark { --ill-shadow: rgb(0 0 0 / 0.5); }
+/* molecules and bright pixels glow; a track glows faintly along its line; curves, outlines and labels stay ink */
+#nd-page svg :is(circle, polygon)[fill='var(--ill-spot)'],
+#nd-page svg g[fill='var(--ill-spot)'] > circle,
+#nd-page svg :is(circle, rect, polygon)[fill='var(--ill-spot-strong)'],
+#nd-page svg circle[fill='var(--ill-track)'],
+#nd-page svg polyline[stroke='var(--ill-track)'] {
+  filter: url(#sm-glow);
+}
+#nd-page svg g[stroke='var(--ill-line)'][fill='var(--ill-paper)'] {
+  filter: url(#sm-lift);
+}
+/* A chapter illustration's objects (sheets, cells, windows, folders) cast a soft shadow tinted with the chapter's
+   color, so the drawing stands off its card. The filters are in app/docs/layout.tsx. */
+:root {
+  --ill-shadow-tracking: rgb(150 60 30 / 0.22);
+  --ill-shadow-outlines: rgb(46 106 42 / 0.2);
+  --ill-shadow-analysis: rgb(67 57 138 / 0.22);
+  --ill-shadow-start: rgb(35 80 126 / 0.2);
+}
+.dark {
+  --ill-shadow-tracking: rgb(0 0 0 / 0.55);
+  --ill-shadow-outlines: rgb(0 0 0 / 0.55);
+  --ill-shadow-analysis: rgb(0 0 0 / 0.55);
+  --ill-shadow-start: rgb(0 0 0 / 0.55);
+}
+[data-chapter='tracking'] svg :is(g, rect, path, ellipse)[stroke='var(--ill-line)'][stroke-width='1.25']:is([fill='var(--ill-paper)'], [fill='var(--ill-fill)']) {
+  filter: url(#sm-lift-tracking);
+}
+[data-chapter='outlines'] svg :is(g, rect, path, ellipse)[stroke='var(--ill-line)'][stroke-width='1.25']:is([fill='var(--ill-paper)'], [fill='var(--ill-fill)']) {
+  filter: url(#sm-lift-outlines);
+}
+[data-chapter='analysis'] svg :is(g, rect, path, ellipse)[stroke='var(--ill-line)'][stroke-width='1.25']:is([fill='var(--ill-paper)'], [fill='var(--ill-fill)']) {
+  filter: url(#sm-lift-analysis);
+}
+[data-chapter='start'] svg :is(g, rect, path, ellipse)[stroke='var(--ill-line)'][stroke-width='1.25']:is([fill='var(--ill-paper)'], [fill='var(--ill-fill)']) {
+  filter: url(#sm-lift-start);
+}
+/* A chapter card's hover edge: a deeper shade of its own pastel (components/docs.tsx, IllustratedCard). */
+[data-chapter] {
+  --ill-hover: color-mix(in srgb, var(--ill-line) 40%, transparent);
+}
+/* A chapter card's grid: solid hairlines in a light shade of the chapter's ink, a soft checkerboard behind the
+   drawing (the illustrations draw it dashed in --ill-grid, too faint to see on the pastel). */
+[data-chapter] {
+  --ill-grid-line: color-mix(in srgb, var(--ill-line) 24%, var(--ill-ground));
+}
+.dark [data-chapter] {
+  --ill-grid-line: color-mix(in srgb, var(--ill-line) 21%, var(--ill-ground));
+}
+[data-chapter] svg.illustration pattern path {
+  stroke: var(--ill-grid-line);
+  stroke-dasharray: none;
+}
+/* A diagram on a white ground keeps its edge: a hairline frame (the chapter illustrations have their pastel). */
+.sm-diagram {
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+
+/* The diagrams' boxes and connectors, kept soft: a gray hairline edge and a soft shadow make each box a card, and
+   the connectors are a quiet mid-gray, so the content reads first. */
+:root {
+  --ill-edge: rgb(0 0 0 / 0.1);
+  --ill-edge-strong: rgb(0 0 0 / 0.28);
+  --ill-wire: #b5b5b5;
+  --ill-card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 14px rgb(0 0 0 / 0.05);
+}
+.dark {
+  --ill-edge: rgb(255 255 255 / 0.12);
+  --ill-edge-strong: rgb(255 255 255 / 0.3);
+  --ill-wire: #5c5c5c;
+  --ill-card-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
