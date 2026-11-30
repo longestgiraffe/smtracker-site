@@ -382,6 +382,10 @@ const INK = 'var(--ill-line)';
 const BRIGHT = 'var(--ill-track)';
 const MONO = { fontFamily: 'var(--font-geist-mono), ui-monospace, monospace' } as const;
 
+// coordinates computed from sin and exp are rounded to two decimals: the server and the browser may differ in the
+// last digits of these functions, and React would then find the drawing it hydrates different from the server's
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
 /** a little deterministic noise, so drawn data look measured without being made up anew on every render */
 const jitter = (k: number) => {
   const x = Math.sin(k * 12.9898) * 43758.5453;
@@ -409,7 +413,7 @@ function Sqd() {
   const bins = Array.from({ length: 40 }, (_, i) => {
     const r = (i + 0.5) * 12.5;
     const v = SQD_POPS.reduce((a, p) => a + p.f * pop(r / 1000, p.d), 0) * (1 + jitter(i + 1) * 0.12);
-    return { x: SQD_X(i * 12.5), w: SQD_X(12.5) - SQD_X(0) - 0.8, y: SQD_Y(v) };
+    return { x: r2(SQD_X(i * 12.5)), w: r2(SQD_X(12.5) - SQD_X(0) - 0.8), y: r2(SQD_Y(v)) };
   });
   return (
     <>
@@ -420,7 +424,7 @@ function Sqd() {
           x={b.x}
           y={b.y}
           width={b.w}
-          height={108 - b.y}
+          height={r2(108 - b.y)}
           fill="var(--ill-fill)"
           stroke={INK}
           strokeWidth="0.5"
@@ -479,14 +483,14 @@ function Msd() {
       {MSD_DATA.map((c, ci) => {
         const color = c.bright ? BRIGHT : INK;
         // the fit: through the first four lags, solid there, dashed beyond (as the app draws it)
-        const at = (s: number) => MSD_Y(4 * c.d * s + (c.ys[0] - 4 * c.d * 0.02));
+        const at = (s: number) => r2(MSD_Y(4 * c.d * s + (c.ys[0] - 4 * c.d * 0.02)));
         return (
           <g key={c.d}>
             {c.ys.map((v, i) => (
               <motion.circle
                 key={i}
-                cx={MSD_X((i + 1) * 0.02)}
-                cy={MSD_Y(v)}
+                cx={r2(MSD_X((i + 1) * 0.02))}
+                cy={r2(MSD_Y(v))}
                 r="1.9"
                 fill={i < 4 ? color : 'var(--ill-ground)'}
                 stroke={color}
@@ -497,9 +501,9 @@ function Msd() {
               />
             ))}
             <motion.line
-              x1={MSD_X(0)}
+              x1={r2(MSD_X(0))}
               y1={at(0)}
-              x2={MSD_X(0.08)}
+              x2={r2(MSD_X(0.08))}
               y2={at(0.08)}
               stroke={color}
               strokeWidth="1.4"
@@ -508,9 +512,9 @@ function Msd() {
               transition={{ delay: 1.3 + ci * 0.15, duration: 0.5 }}
             />
             <motion.line
-              x1={MSD_X(0.08)}
+              x1={r2(MSD_X(0.08))}
               y1={at(0.08)}
-              x2={MSD_X(0.2)}
+              x2={r2(MSD_X(0.2))}
               y2={at(0.2)}
               stroke={color}
               strokeWidth="1.1"
@@ -553,7 +557,7 @@ const MAP_BINS = (() => {
       const ends = dx / r; // 0 along the body, rising in the caps
       const v = Math.exp(-((across / 0.62) ** 2)) * (1 - 0.55 * ends) * (1 + jitter(++n) * 0.35);
       const k = Math.max(0, Math.min(MAP_LUT.length - 1, Math.round(v * (MAP_LUT.length - 1))));
-      out.push({ x: MAP.x + i * bw, y: MAP.y + j * bh, k, at: (jitter(n + 500) + 0.5) * 1.6 });
+      out.push({ x: r2(MAP.x + i * bw), y: r2(MAP.y + j * bh), k, at: (jitter(n + 500) + 0.5) * 1.6 });
     }
   }
   return out;
@@ -569,8 +573,8 @@ function SpatialMap() {
           key={i}
           x={b.x}
           y={b.y}
-          width={bw + 0.15}
-          height={bh + 0.15}
+          width={r2(bw + 0.15)}
+          height={r2(bh + 0.15)}
           fill={MAP_LUT[b.k]}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

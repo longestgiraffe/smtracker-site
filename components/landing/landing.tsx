@@ -226,13 +226,16 @@ export function Landing() {
 
       {/* ---------- the title ---------- */}
       <section ref={heroRef} className="relative flex min-h-svh flex-col overflow-hidden pt-[65px]">
-        {/* the three cells, floating. From tablet width they are centered on the same line as the title block (the
+        {/* the three cells, floating. On phones they are the panel's picture: nearly the full width (92%), across the
+            top, with the title below them; the title's top padding, below, grows with the width as the picture does
+            (84vw: its 92% width at its 44:40 shape, plus the bar and a gap). On short phones (up to 800 px tall) the
+            picture is 70% wide (64vw), so the download buttons still show without scrolling.
+            From tablet width they are centered on the same line as the title block (the
             page's middle, nudged for the bar above and for where the cells sit in their drawing), at any window
-            height. On short phones (up to 800 px tall) they are smaller and higher, and the title moves up under
-            them, so the screen holds both. */}
+            height. */}
         <div
           aria-hidden="true"
-          className="absolute top-[121px] right-[4%] aspect-[44/40] w-[44%] max-sm:[@media(max-height:800px)]:top-[77px] max-sm:[@media(max-height:800px)]:w-[38%] sm:top-auto sm:-right-[6%] sm:-bottom-[12%] sm:w-[56%] sm:opacity-70 md:top-[calc(50%-5px)] md:right-[2%] md:bottom-auto md:w-[34%] md:-translate-y-1/2 md:opacity-100 lg:right-[3.5%] lg:w-[35%]"
+          className="absolute top-[77px] right-[4%] aspect-[44/40] w-[92%] max-sm:[@media(max-height:800px)]:top-[73px] max-sm:[@media(max-height:800px)]:right-[15%] max-sm:[@media(max-height:800px)]:w-[70%] sm:top-auto sm:-right-[6%] sm:-bottom-[12%] sm:w-[56%] sm:opacity-70 md:top-[calc(50%-5px)] md:right-[2%] md:bottom-auto md:w-[34%] md:-translate-y-1/2 md:opacity-100 lg:right-[3.5%] lg:w-[35%]"
         >
           <Reveal kind="picture" className="size-full">
             <div className="size-full">
@@ -260,7 +263,7 @@ export function Landing() {
           </Reveal>
         </div>
 
-        <div className="relative mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center px-6 py-16 max-sm:items-start max-sm:pt-[220px] max-sm:[@media(max-height:800px)]:pt-[150px] lg:grid-cols-12">
+        <div className="relative mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center px-6 py-16 max-sm:items-start max-sm:pb-2 max-sm:pt-[calc(36px+84vw)] max-sm:[@media(max-height:800px)]:pt-[calc(32px+64vw)] lg:grid-cols-12">
           <Reveal className="flex flex-col gap-7 max-sm:[@media(max-height:800px)]:gap-5 lg:col-span-7">
             <h1 className="font-display text-[52px] leading-[0.94] whitespace-nowrap min-[400px]:text-[60px] sm:text-[104px] md:text-[80px] lg:text-[min(128px,9.5vw)]">
               SMTracker 3
@@ -289,19 +292,22 @@ export function Landing() {
         </div>
 
         {/* the scroll prompt: also a link, for keyboards and anyone who would rather click. It fades out as soon as the
-            page scrolls and back in at the top (and, faded, it is out of the tab order) */}
+            page scrolls and back in at the top (and, faded, it is out of the tab order). It says "Swipe" where the
+            main input is a finger and "Scroll" where it is a mouse or trackpad (app/global.css, .sm-say-swipe), told
+            by CSS from the first paint. On phones it sits centered under the links, closing the first screen. */}
         <motion.div
           initial={false}
           animate={{ opacity: atTop ? 1 : 0, y: atTop ? 0 : 6 }}
           transition={reduce ? { duration: 0 } : { duration: 0.3, ease: motionTokens.easing.premium }}
           inert={!atTop}
-          className="relative mx-auto w-full max-w-[1200px] px-6 pb-8 max-sm:[@media(max-height:709px)]:hidden"
+          className="relative mx-auto w-full max-w-[1200px] px-6 pb-8 max-sm:flex max-sm:justify-center max-sm:pb-3 max-sm:[@media(max-height:709px)]:hidden"
         >
           <a
             href="#trackers"
             className="group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-fd-muted-foreground transition-colors duration-150 hover:text-fd-foreground"
           >
-            Scroll to learn more
+            <span className="sm-say-scroll">Scroll to learn more</span>
+            <span className="sm-say-swipe">Swipe to learn more</span>
             <svg
               width="16"
               height="16"

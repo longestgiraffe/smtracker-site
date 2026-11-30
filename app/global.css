@@ -625,6 +625,21 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   --ill-track: #ffffff; --ill-spot: #a0a4f2; --ill-spot-strong: #ffffff; --ill-paper: #4148da;
 }
 
+/* The title page's scroll prompt says "Swipe" where the main input is a finger (phones, tablets used by touch) and
+   "Scroll" where it is a mouse or trackpad (laptops, desktops, an iPad with a trackpad); a CSS test of the input,
+   not a guess from the device's name, so it is right from the first paint (components/landing/landing.tsx). */
+.sm-say-swipe {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .sm-say-swipe {
+    display: inline;
+  }
+  .sm-say-scroll {
+    display: none;
+  }
+}
+
 /* "From start to finish" instruments (components/landing/chapter-analysis.tsx), after Dieter Rams's Braun designs:
    a light warm-gray case, a step darker than the page so its edge holds all the way round, lit from above; the
    screen recessed behind a thin lip; small matte keys set into the case, their names printed on the case below
