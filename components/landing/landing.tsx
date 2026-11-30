@@ -228,14 +228,15 @@ export function Landing() {
       <section ref={heroRef} className="relative flex min-h-svh flex-col overflow-hidden pt-[65px]">
         {/* the three cells, floating. On phones they are the panel's picture: nearly the full width (92%), across the
             top, with the title below them; the title's top padding, below, grows with the width as the picture does
-            (84vw: its 92% width at its 44:40 shape, plus the bar and a gap). On short phones (up to 800 px tall) the
-            picture is 70% wide (64vw), so the download buttons still show without scrolling.
+            (its 92% width at its 44:40 shape, 83.6vw, plus a gap). On shorter phones the picture's height is the screen
+            height less the room the title, buttons, links and swipe prompt need (470 px), so it grows to fill the
+            screen and the prompt still sits just under the links.
             From tablet width they are centered on the same line as the title block (the
             page's middle, nudged for the bar above and for where the cells sit in their drawing), at any window
             height. */}
         <div
           aria-hidden="true"
-          className="absolute top-[77px] right-[4%] aspect-[44/40] w-[92%] max-sm:[@media(max-height:800px)]:top-[73px] max-sm:[@media(min-height:721px)_and_(max-height:800px)]:right-[15%] max-sm:[@media(min-height:721px)_and_(max-height:800px)]:w-[70%] max-sm:[@media(max-height:720px)]:right-[22%] max-sm:[@media(max-height:720px)]:w-[56%] sm:top-auto sm:-right-[6%] sm:-bottom-[12%] sm:w-[56%] sm:opacity-70 md:top-[calc(50%-5px)] md:right-[2%] md:bottom-auto md:w-[34%] md:-translate-y-1/2 md:opacity-100 lg:right-[3.5%] lg:w-[35%]"
+          className="absolute top-[73px] right-[4%] aspect-[44/40] w-[92%] max-sm:right-auto max-sm:left-1/2 max-sm:w-[min(92vw,calc((100svh_-_470px)_*_1.1))] max-sm:-translate-x-1/2 sm:top-auto sm:-right-[6%] sm:-bottom-[12%] sm:w-[56%] sm:opacity-70 md:top-[calc(50%-5px)] md:right-[2%] md:bottom-auto md:w-[34%] md:-translate-y-1/2 md:opacity-100 lg:right-[3.5%] lg:w-[35%]"
         >
           <Reveal kind="picture" className="size-full">
             <div className="size-full">
@@ -263,8 +264,8 @@ export function Landing() {
           </Reveal>
         </div>
 
-        <div className="relative mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center px-6 py-16 max-sm:items-start max-sm:pb-2 max-sm:pt-[calc(36px+84vw)] max-sm:[@media(min-height:721px)_and_(max-height:800px)]:pt-[calc(32px+64vw)] max-sm:[@media(max-height:720px)]:pt-[calc(24px+50vw)] lg:grid-cols-12">
-          <Reveal className="flex flex-col gap-7 max-sm:[@media(min-height:721px)_and_(max-height:800px)]:gap-5 max-sm:[@media(max-height:720px)]:gap-4 lg:col-span-7">
+        <div className="relative mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center px-6 py-16 max-sm:items-start max-sm:pb-2 max-sm:pt-[calc(32px_+_min(83.6vw,_100svh_-_470px))] lg:grid-cols-12">
+          <Reveal className="flex flex-col gap-7 max-sm:[@media(max-height:800px)]:gap-4 lg:col-span-7">
             <h1 className="font-display text-[52px] leading-[0.94] whitespace-nowrap min-[400px]:text-[60px] sm:text-[104px] md:text-[80px] lg:text-[min(128px,9.5vw)]">
               SMTracker 3
             </h1>
