@@ -58,6 +58,19 @@ export const CARD_H = 30; // % of its height (the cards are about 3 : 4)
 type Pt = [number, number];
 const S = 40; // the picture's own units, 40 × 40
 
+// How each stamp was inked, as if each were its own pull of the press: `grain` sets how much the drawing's light
+// breaks into dots of ink (higher, toward -4.6, is more dots: a heavier inking), `spread` how far its edges wander.
+const INKING = [
+  { grain: -5.1, spread: 0.3 },
+  { grain: -4.75, spread: 0.38 },
+  { grain: -5.45, spread: 0.25 },
+  { grain: -4.9, spread: 0.32 },
+  { grain: -5.3, spread: 0.4 },
+  { grain: -4.65, spread: 0.28 },
+  { grain: -5.2, spread: 0.35 },
+  { grain: -4.85, spread: 0.22 },
+];
+
 function rng(seed: number) {
   // a Lehmer generator; small seeds start with tiny values, so it is spread and warmed up first
   let s = (seed * 48271) % 2147483647;
@@ -246,10 +259,27 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
         <pattern id={`sm-px-${i}`} width="4" height="4" patternUnits="userSpaceOnUse">
           <path d="M4 0V4M0 4H4" fill="none" stroke="var(--ill-grid)" strokeWidth="0.25" />
         </pattern>
+        {/* A one-ink print (about 4 screen pixels a unit). The blue field stays solid; the light parts (lines,
+            tracks, molecules) break into fine dots of the ink, as light does through a print screen, and their
+            edges wander a little. Each stamp has its own seeds and inking (INKING), so no two prints are alike. */}
+        <filter id={`sm-print-${i}`} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed={7 + i * 13} result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale={INKING[i % INKING.length].spread} xChannelSelector="R" yChannelSelector="G" result="light" />
+          <feTurbulence type="fractalNoise" baseFrequency="3" numOctaves="1" seed={3 + i * 29} result="fine" />
+          <feColorMatrix in="fine" type="matrix" values={`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 0 0 ${INKING[i % INKING.length].grain}`} result="dots" />
+          <feFlood style={{ floodColor: 'var(--ill-ground)' }} result="ink" />
+          <feComposite in="ink" in2="dots" operator="in" result="inkDots" />
+          <feComposite in="inkDots" in2="light" operator="in" result="screen" />
+          <feMerge>
+            <feMergeNode in="light" />
+            <feMergeNode in="screen" />
+          </feMerge>
+        </filter>
       </defs>
       <rect width={S} height={S} fill="var(--ill-ground)" />
       <rect width={S} height={S} fill={`url(#sm-px-${i})`} />
-      {body}
+      {/* printed, not rendered: the drawing's light breaks into dots of the ink, the field stays solid */}
+      <g filter={`url(#sm-print-${i})`}>{body}</g>
     </svg>
   );
 }

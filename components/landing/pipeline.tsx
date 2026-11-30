@@ -6,9 +6,10 @@
 // Illustrations board's style. Each loops only while `playing`; otherwise it shows its finished frame,
 // which is also what reduced motion gets.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
 import { FIELD, cells, dHistogram, jumpHistogram, msdCurves, tracks } from '@/lib/sample-tracks';
+import { PhaseImage, type PhaseShape } from '@/components/landing/phase-image';
 
 /** A 0..1 clock that runs round every `seconds` while playing, and rests at 1 (the finished frame) otherwise. */
 function useLoop(seconds: number, playing: boolean, offset = 0) {
@@ -127,8 +128,38 @@ export const OUTLINE_OPS: { op: OutlineOp; name: string; key?: string }[] = [
   { op: 'bend', name: 'Bend' },
 ];
 
-const CELL = { fill: 'var(--ill-fill)', opacity: 0.75 };
 const OUT = { fill: 'none', stroke: 'var(--ill-track)', strokeWidth: 1.75 };
+
+// The outline's color in each edit, as the app's outline editor draws it (smtracker segmentation/editor_gui.py and
+// editor_view.py): an outline being drawn in orange, the selected cell's outline in yellow (its handles white,
+// edged in yellow). Set as the edit's --ill-track, so the outline, its handles and the cursor's click ring follow.
+const EDIT_COLOR: Record<OutlineOp, string> = { draw: '#ff6b35', split: '#ffd400', merge: '#ffd400', bend: '#ffd400' };
+
+// The cells under each edit, as the microscope shows them (components/landing/phase-image.tsx): a still image, since in
+// the app the outline is edited over a fixed image. Drawn 200 × 110 units; the cells are 36 wide, about four times
+// the hero's, and a unit is 0.75 camera pixels, so a cell is ~27 pixels across, as in the hero.
+const IMAGE = { width: 200, height: 110, sub: 0.75, scale: 36 / 8.7 };
+const ROD: PhaseShape[] = [{ line: [[40, 55], [160, 55]], w: 36 }];
+const SHAPES: Record<OutlineOp, PhaseShape[]> = {
+  draw: ROD,
+  // two cells end to end, a dividing pair
+  split: [
+    { line: [[48, 55], [80, 55]], w: 36 },
+    { line: [[120, 55], [152, 55]], w: 36 },
+  ],
+  // one cell, which the tool had cut in two by mistake
+  merge: [{ line: [[40, 55], [160, 55]], w: 36 }],
+  // a curved cell: its middle line rises 15 units at the center (the curved outline's edges, rod(23, 57) below)
+  bend: [
+    {
+      line: Array.from({ length: 13 }, (_, k) => {
+        const x = 40 + k * 10;
+        return [x, 55 - 15 * (0.5 + 0.5 * Math.cos((Math.PI * (x - 100)) / 60))] as [number, number];
+      }),
+      w: 35,
+    },
+  ],
+};
 
 /** The pointer, its tip at (0, 0), with a ring that pulses when it clicks. */
 function Cursor({ x, y, click, show }: { x: MotionValue<number>; y: MotionValue<number>; click: MotionValue<number>; show: MotionValue<number> }) {
@@ -170,7 +201,7 @@ function DrawEdit({ t }: { t: MotionValue<number> }) {
   const end = useTransform(t, [0.6, 0.62], [0, 1], clamp);
   return (
     <>
-      <rect x="22" y="37" width="156" height="36" rx="18" {...CELL} />
+      <PhaseImage {...IMAGE} shapes={SHAPES.draw} />
       <motion.rect x="22" y="37" height="36" rx="18" {...OUT} style={{ width, opacity: drawn }} />
       <Handle x={40} y={55} on={drawn} />
       <Handle x={160} y={55} on={end} />
@@ -191,8 +222,7 @@ function SplitEdit({ t }: { t: MotionValue<number> }) {
   const two = useTransform(t, [0.48, 0.55], [0, 1], clamp);
   return (
     <>
-      <rect x="30" y="37" width="68" height="36" rx="18" {...CELL} />
-      <rect x="102" y="37" width="68" height="36" rx="18" {...CELL} />
+      <PhaseImage {...IMAGE} shapes={SHAPES.split} />
       <motion.rect x="27" y="34" width="146" height="42" rx="21" {...OUT} style={{ opacity: one }} />
       <motion.path d="M100 28 V82" {...OUT} strokeLinecap="round" style={{ pathLength: cut, opacity: cutOn }} />
       <motion.g style={{ opacity: two }}>
@@ -216,7 +246,7 @@ function MergeEdit({ t }: { t: MotionValue<number> }) {
   const litB = useTransform(pickB, [0, 1], [0, 0.3]);
   return (
     <>
-      <rect x="22" y="37" width="156" height="36" rx="18" {...CELL} />
+      <PhaseImage {...IMAGE} shapes={SHAPES.merge} />
       <motion.g style={{ opacity: two }}>
         <rect x="19" y="34" width="80" height="42" rx="21" {...OUT} strokeDasharray="5 4" />
         <rect x="101" y="34" width="80" height="42" rx="21" {...OUT} strokeDasharray="5 4" />
@@ -234,8 +264,6 @@ function MergeEdit({ t }: { t: MotionValue<number> }) {
 const rod = (top: number, bot: number) =>
   `M40 37 C64 37 76 ${top} 100 ${top} C124 ${top} 136 37 160 37 A18 18 0 0 1 160 73 ` +
   `C136 73 124 ${bot} 100 ${bot} C76 ${bot} 64 73 40 73 A18 18 0 0 1 40 37 Z`;
-// the curved cell, where both edges end up after the two drags
-const CURVED = rod(23, 57);
 
 function BendEdit({ t }: { t: MotionValue<number> }) {
   // A curved cell and a straight outline. The outline bends one edge at a time, as in the editor: the
@@ -259,7 +287,7 @@ function BendEdit({ t }: { t: MotionValue<number> }) {
   const botY = useTransform(bot, (v) => v - 3.5);
   return (
     <>
-      <path d={CURVED} {...CELL} />
+      <PhaseImage {...IMAGE} shapes={SHAPES.bend} />
       <motion.path d={d} {...OUT} strokeLinejoin="round" />
       {/* the two edge handles, riding on the edges they move */}
       <motion.rect x="96.5" y={topY} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: handleOn }} />
@@ -277,15 +305,31 @@ export function OutlineEdit({ op, playing, offset = 0 }: { op: OutlineOp; playin
   const Edit = EDITS[op];
   return (
     <svg viewBox="0 0 200 110" className="sm-redraw size-full" role="img" aria-label={`Cell outline edit: ${op}`}>
-      <Edit t={t} />
+      <g style={{ '--ill-track': EDIT_COLOR[op] } as CSSProperties}>
+        <Edit t={t} />
+      </g>
     </svg>
   );
 }
 
-/** The four edits one after another on one clock, each named as it plays. */
-export function OutlinesDemo({ playing }: { playing: boolean }) {
+/**
+ * The four edits one after another on one clock, each named as it plays. `from`: the edit to start with (the one
+ * pressed on the instrument's keys; remount to start again from another); the others follow in turn. `onShow` hears
+ * which edit is on screen. `label`: the edit's name in the corner (off when keys beside the screen already name it).
+ */
+export function OutlinesDemo({
+  playing,
+  from = 0,
+  onShow,
+  label = true,
+}: {
+  playing: boolean;
+  from?: number;
+  onShow?: (i: number) => void;
+  label?: boolean;
+}) {
   const t = useLoop(3.4, playing);
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(from);
   useEffect(() => {
     if (!playing) return;
     let prev = t.get();
@@ -295,105 +339,323 @@ export function OutlinesDemo({ playing }: { playing: boolean }) {
       prev = v;
     });
   }, [playing, t]);
-  // at rest (and under reduced motion) it shows the finished first edit
-  const cur = OUTLINE_OPS[playing ? i : 0];
+  // at rest (and under reduced motion) it shows the finished edit it starts with
+  const shown = playing ? i : from;
+  useEffect(() => onShow?.(shown), [shown, onShow]);
+  const cur = OUTLINE_OPS[shown];
   const Edit = EDITS[cur.op];
   return (
     <div className="@container relative size-full">
-      <svg viewBox="0 0 200 110" className="sm-redraw size-full" role="img" aria-label={`Cell outline edit: ${cur.name}`}>
-        <Edit key={cur.op} t={t} />
+      {/* the image fills the card (slice: the drawing's sides, empty ground, are trimmed to the card's shape) */}
+      <svg
+        viewBox="0 0 200 110"
+        preserveAspectRatio="xMidYMid slice"
+        className="sm-redraw size-full"
+        role="img"
+        aria-label={`Cell outline edit: ${cur.name}`}
+      >
+        <g style={{ '--ill-track': EDIT_COLOR[cur.op] } as CSSProperties}>
+          <Edit key={cur.op} t={t} />
+        </g>
       </svg>
-      <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-em-text">{cur.name}</span>
+      {label ? (
+        <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-(--ill-ink)">{cur.name}</span>
+      ) : null}
     </div>
   );
 }
 
-/* ---------- analyses: a loop through three of them ---------- */
+/* ---------- analyses: three of SMTracker's own figures, in miniature, building up ---------- */
 
-const ANALYSES = ['Jump distances (SQD)', 'MSD', 'Apparent D'] as const;
+// The analyses' screens show miniatures of the figures SMTracker itself makes (the "Built-in analysis" prints,
+// components/landing/analysis-prints.tsx), drawn in the screen's ink and built up as an analysis runs: data arriving,
+// then the fit, then the numbers. The numbers are the prints' own, from the same simulated data set:
+//   SQD, Condition 1: three populations, D 0.0566, 0.146 and 0.525 µm²/s at 10.0, 19.5 and 70.5 %, 20 ms frames;
+//   MSD: D 0.437 µm²/s (Condition 1) and 0.349 µm²/s (Condition 2), lags of 20 ms, the first four fitted;
+//   Spatial map, Condition 1, all jumps: 90,041 steps, densest along the cell's middle, thinning toward its edge.
+
+export const ANALYSES = ['Jump distances (SQD)', 'MSD', 'Spatial Map'] as const;
+
+const W = 200;
+const H = 125;
+const INK = 'var(--ill-line)';
+const BRIGHT = 'var(--ill-track)';
+const MONO = { fontFamily: 'var(--font-geist-mono), ui-monospace, monospace' } as const;
+
+/** a little deterministic noise, so drawn data look measured without being made up anew on every render */
+const jitter = (k: number) => {
+  const x = Math.sin(k * 12.9898) * 43758.5453;
+  return x - Math.floor(x) - 0.5;
+};
+
+// SQD: the jump-distance distribution of each population, r/(2DΔt)·exp(−r²/4DΔt), r in µm, Δt 20 ms
+const SQD_POPS = [
+  { d: 0.0566, f: 0.1 },
+  { d: 0.146, f: 0.195 },
+  { d: 0.525, f: 0.705 },
+];
+const DT = 0.02;
+const pop = (r: number, d: number) => (r / (2 * d * DT)) * Math.exp(-(r * r) / (4 * d * DT));
+const SQD_X = (nm: number) => 12 + (nm / 500) * 180;
+const SQD_PEAK = Math.max(...Array.from({ length: 500 }, (_, i) => SQD_POPS.reduce((a, p) => a + p.f * pop(i / 1000, p.d), 0)));
+const SQD_Y = (v: number) => 108 - (v / SQD_PEAK) * 70;
+const curve = (fn: (r: number) => number) =>
+  Array.from({ length: 101 }, (_, i) => {
+    const nm = i * 5;
+    return `${i ? 'L' : 'M'}${SQD_X(nm).toFixed(1)} ${SQD_Y(fn(nm / 1000)).toFixed(1)}`;
+  }).join(' ');
 
 function Sqd() {
-  const W = 200;
-  const H = 100;
-  const d = jumpHistogram.density;
-  const peak = Math.max(...d, ...jumpHistogram.slow.map((q) => q[1]), ...jumpHistogram.fast.map((q) => q[1]));
-  const x = (r: number) => (r / jumpHistogram.max) * W;
-  const y = (v: number) => H - (v / peak) * (H - 8);
-  const line = (pts: [number, number][]) => pts.map(([r, v], i) => `${i ? 'L' : 'M'}${x(r).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const bins = Array.from({ length: 40 }, (_, i) => {
+    const r = (i + 0.5) * 12.5;
+    const v = SQD_POPS.reduce((a, p) => a + p.f * pop(r / 1000, p.d), 0) * (1 + jitter(i + 1) * 0.12);
+    return { x: SQD_X(i * 12.5), w: SQD_X(12.5) - SQD_X(0) - 0.8, y: SQD_Y(v) };
+  });
   return (
     <>
-      <motion.g initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.7, ease: [0.4, 0, 0.2, 1] }} style={{ originY: 1 }}>
-        {d.map((v, i) => (
-          <rect key={i} x={x(i * jumpHistogram.width) + 1} y={y(v)} width={x(jumpHistogram.width) - 2} height={H - y(v)} fill="var(--ill-fill)" stroke="var(--ill-line)" strokeWidth="0.75" />
-        ))}
+      {/* the jumps, falling into the histogram */}
+      {bins.map((b, i) => (
+        <motion.rect
+          key={i}
+          x={b.x}
+          y={b.y}
+          width={b.w}
+          height={108 - b.y}
+          fill="var(--ill-fill)"
+          stroke={INK}
+          strokeWidth="0.5"
+          style={{ originY: 1, transformBox: 'fill-box' }}
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={{ delay: 0.15 + i * 0.022, duration: 0.45, ease: 'easeOut' }}
+        />
+      ))}
+      {/* then the three populations, and their sum */}
+      {SQD_POPS.map((p, i) => (
+        <motion.path
+          key={p.d}
+          d={curve((r) => p.f * pop(r, p.d))}
+          fill="none"
+          stroke={INK}
+          strokeWidth="0.9"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ delay: 1.15 + i * 0.18, duration: 0.7 }}
+        />
+      ))}
+      <motion.path
+        d={curve((r) => SQD_POPS.reduce((a, p) => a + p.f * pop(r, p.d), 0))}
+        fill="none"
+        stroke={BRIGHT}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ delay: 1.75, duration: 0.8 }}
+      />
+      <line x1="12" y1="108" x2="192" y2="108" stroke={INK} strokeWidth="0.8" />
+      {/* the result, as the app's legend gives it */}
+      <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.4, duration: 0.4 }} style={MONO} fontSize="6.4">
+        <text x="12" y="16" fill={BRIGHT}>3 populations</text>
+        <text x="12" y="25" fill={INK}>D 0.057 · 0.146 · 0.525 µm²/s</text>
+        <text x="192" y="118" fill={INK} textAnchor="end">jump distance, 0–500 nm</text>
       </motion.g>
-      <motion.path d={line(jumpHistogram.slow)} fill="none" stroke="var(--ill-track)" strokeWidth="1.75" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.6, duration: 0.8 }} />
-      <motion.path d={line(jumpHistogram.fast)} fill="none" stroke="var(--ill-track)" strokeWidth="1.75" strokeDasharray="4 3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.6, duration: 0.8 }} />
     </>
   );
 }
+
+// MSD: each condition's ensemble curve over ten lags of 20 ms (the print's), the first four fitted by a line
+const MSD_DATA = [
+  { d: 0.437, ys: [0.03, 0.065, 0.1, 0.128, 0.155, 0.178, 0.2, 0.222, 0.242, 0.262], bright: true },
+  { d: 0.349, ys: [0.025, 0.052, 0.078, 0.102, 0.122, 0.142, 0.16, 0.178, 0.196, 0.213], bright: false },
+];
+const MSD_X = (s: number) => 16 + (s / 0.2) * 174;
+const MSD_Y = (v: number) => 108 - (v / 0.35) * 82;
 
 function Msd() {
-  const W = 200;
-  const H = 100;
-  const maxT = msdCurves.fast[msdCurves.fast.length - 1][0];
-  const maxY = Math.max(...msdCurves.fast.map((q) => q[1]));
-  const x = (v: number) => (v / maxT) * (W - 8) + 4;
-  const y = (v: number) => H - 4 - (v / maxY) * (H - 12);
-  const line = (pts: [number, number][]) => `M${x(0)} ${y(0)} ` + pts.map(([a, b]) => `L${x(a).toFixed(1)} ${y(b).toFixed(1)}`).join(' ');
   return (
     <>
-      <path d={`M4 4V${H - 4}H${W}`} fill="none" stroke="var(--ill-line)" strokeWidth="1" />
-      <motion.path d={line(msdCurves.fast)} fill="none" stroke="var(--ill-track)" strokeWidth="1.75" strokeDasharray="4 3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1 }} />
-      <motion.path d={line(msdCurves.slow)} fill="none" stroke="var(--ill-track)" strokeWidth="1.75" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1 }} />
-    </>
-  );
-}
-
-function ApparentD() {
-  const W = 200;
-  const H = 100;
-  const n = dHistogram.counts.length;
-  const peak = Math.max(...dHistogram.counts.map((c) => c.slow + c.fast));
-  const bw = W / n;
-  return (
-    <motion.g initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] }} style={{ originY: 1 }}>
-      {dHistogram.counts.map((c, i) => {
-        const hs = (c.slow / peak) * (H - 8);
-        const hf = (c.fast / peak) * (H - 8);
+      <path d="M16 22 V108 H192" fill="none" stroke={INK} strokeWidth="0.8" />
+      {MSD_DATA.map((c, ci) => {
+        const color = c.bright ? BRIGHT : INK;
+        // the fit: through the first four lags, solid there, dashed beyond (as the app draws it)
+        const at = (s: number) => MSD_Y(4 * c.d * s + (c.ys[0] - 4 * c.d * 0.02));
         return (
-          <g key={i}>
-            {c.slow ? <rect x={i * bw + 1.5} y={H - hs} width={bw - 3} height={hs} fill="var(--ill-track)" /> : null}
-            {c.fast ? <rect x={i * bw + 1.5} y={H - hs - hf} width={bw - 3} height={hf} fill="var(--ill-fill)" stroke="var(--ill-line)" strokeWidth="0.75" /> : null}
+          <g key={c.d}>
+            {c.ys.map((v, i) => (
+              <motion.circle
+                key={i}
+                cx={MSD_X((i + 1) * 0.02)}
+                cy={MSD_Y(v)}
+                r="1.9"
+                fill={i < 4 ? color : 'var(--ill-ground)'}
+                stroke={color}
+                strokeWidth="0.9"
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.2 + i * 0.09 + ci * 0.05, duration: 0.25 }}
+              />
+            ))}
+            <motion.line
+              x1={MSD_X(0)}
+              y1={at(0)}
+              x2={MSD_X(0.08)}
+              y2={at(0.08)}
+              stroke={color}
+              strokeWidth="1.4"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ delay: 1.3 + ci * 0.15, duration: 0.5 }}
+            />
+            <motion.line
+              x1={MSD_X(0.08)}
+              y1={at(0.08)}
+              x2={MSD_X(0.2)}
+              y2={at(0.2)}
+              stroke={color}
+              strokeWidth="1.1"
+              strokeDasharray="3 2.4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1.8 + ci * 0.15, duration: 0.4 }}
+            />
           </g>
         );
       })}
-    </motion.g>
+      <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.3, duration: 0.4 }} style={MONO} fontSize="6.4">
+        <text x="22" y="16" fill={BRIGHT}>D = 0.437 µm²/s</text>
+        <text x="22" y="25" fill={INK}>D = 0.349 µm²/s</text>
+        <text x="192" y="118" fill={INK} textAnchor="end">lag time, 0–0.2 s</text>
+      </motion.g>
+    </>
   );
 }
 
-const CHARTS = [Sqd, Msd, ApparentD];
+// Spatial map: the averaged cell, 3 : 1, its jumps binned; densest along its middle, thinning toward the edge, even
+// along its length (the print's Condition 1, all jumps). Each bin's light comes in as its jumps land.
+const MAP = { x: 22, y: 30, w: 156, h: 52, cols: 39, rows: 13 };
+const MAP_LUT = ['var(--ill-fill)', '#5a60dd', '#7f84e6', '#a6a9ef', '#cfd1f8', '#ffffff'];
+const MAP_BINS = (() => {
+  const out: { x: number; y: number; k: number; at: number }[] = [];
+  const bw = MAP.w / MAP.cols;
+  const bh = MAP.h / MAP.rows;
+  const r = MAP.h / 2;
+  let n = 0;
+  for (let j = 0; j < MAP.rows; j++) {
+    for (let i = 0; i < MAP.cols; i++) {
+      const cx = MAP.x + (i + 0.5) * bw;
+      const cy = MAP.y + (j + 0.5) * bh;
+      // inside the capsule only
+      const dx = Math.max(Math.abs(cx - (MAP.x + MAP.w / 2)) - (MAP.w / 2 - r), 0);
+      const dy = cy - (MAP.y + r);
+      if (dx * dx + dy * dy > r * r) continue;
+      const across = Math.abs(dy) / r; // 0 on the middle line, 1 at the edge
+      const ends = dx / r; // 0 along the body, rising in the caps
+      const v = Math.exp(-((across / 0.62) ** 2)) * (1 - 0.55 * ends) * (1 + jitter(++n) * 0.35);
+      const k = Math.max(0, Math.min(MAP_LUT.length - 1, Math.round(v * (MAP_LUT.length - 1))));
+      out.push({ x: MAP.x + i * bw, y: MAP.y + j * bh, k, at: (jitter(n + 500) + 0.5) * 1.6 });
+    }
+  }
+  return out;
+})();
 
-/** SQD, MSD and Apparent D of the sample tracks, one after another, each named. */
-export function AnalysisDemo({ playing }: { playing: boolean }) {
-  const [i, setI] = useState(0);
+function SpatialMap() {
+  const bw = MAP.w / MAP.cols;
+  const bh = MAP.h / MAP.rows;
+  return (
+    <>
+      {MAP_BINS.map((b, i) => (
+        <motion.rect
+          key={i}
+          x={b.x}
+          y={b.y}
+          width={bw + 0.15}
+          height={bh + 0.15}
+          fill={MAP_LUT[b.k]}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 + b.at, duration: 0.3 }}
+        />
+      ))}
+      <rect x={MAP.x} y={MAP.y} width={MAP.w} height={MAP.h} rx={MAP.h / 2} fill="none" stroke={INK} strokeWidth="1" />
+      <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.1, duration: 0.4 }} style={MONO} fontSize="6.4">
+        <text x="22" y="16" fill={BRIGHT}>All jumps</text>
+        <text x="22" y="25" fill={INK}>90,041 steps · Condition 1</text>
+        {/* the color scale, low to high */}
+        {MAP_LUT.map((c, i) => (
+          <rect key={c} x={22 + i * 9} y="98" width="9" height="4" fill={c} stroke={INK} strokeWidth="0.3" />
+        ))}
+        <text x="22" y="112" fill={INK}>density</text>
+        <text x="178" y="112" fill={INK} textAnchor="end">averaged cell</text>
+      </motion.g>
+    </>
+  );
+}
+
+const CHARTS = [Sqd, Msd, SpatialMap];
+/** how long each analysis runs before the next */
+const RUN = 3.8;
+
+/**
+ * The three analyses on the instrument's screen, each building up as it runs, then the next. `from`: the one to start
+ * with (the one pressed on the instrument's keys; remount to start again from another). `onShow` hears which is on
+ * screen. `label`: its name in the corner (off when keys beside the screen already name it).
+ */
+export function AnalysisDemo({
+  playing,
+  from = 0,
+  onShow,
+  label = true,
+}: {
+  playing: boolean;
+  from?: number;
+  onShow?: (i: number) => void;
+  label?: boolean;
+}) {
+  const [n, setN] = useState(0);
   useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => setI((k) => (k + 1) % CHARTS.length), 3200);
+    const id = setInterval(() => setN((k) => k + 1), RUN * 1000);
     return () => clearInterval(id);
   }, [playing]);
-  const k = playing ? i : 0;
+  const k = (from + (playing ? n : 0)) % CHARTS.length;
+  useEffect(() => onShow?.(k), [k, onShow]);
   const Chart = CHARTS[k];
   return (
     <div className="@container relative size-full">
-      <svg viewBox="0 0 200 100" preserveAspectRatio="none" className="sm-redraw absolute top-[24%] left-[4%] h-[68%] w-[92%] overflow-visible" role="img" aria-label={ANALYSES[k]}>
-        <Chart key={`${k}-${playing}`} />
-        {/* MSD draws its own axes; the others stand on this baseline */}
-        {Chart !== Msd ? (
-          <line x1="0" y1="100" x2="200" y2="100" stroke="var(--ill-line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-        ) : null}
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="sm-redraw absolute inset-[4%] h-[92%] w-[92%] overflow-visible"
+        role="img"
+        aria-label={ANALYSES[k]}
+      >
+        <defs>
+          {/* printed in the stamps' blue ink, as the tracker stamps are (components/landing/source-cards.tsx), a
+              touch lighter: the solid field stays clean, the figure's lines and fills break into fine dots of the
+              ink, and their edges wander a little. A unit here is about 1.3 screen pixels. */}
+          <filter id="sm-print-analysis" filterUnits="userSpaceOnUse" x="-10" y="-10" width={W + 20} height={H + 20} colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="2" seed="11" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.7" xChannelSelector="R" yChannelSelector="G" result="light" />
+            <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="23" result="fine" />
+            <feColorMatrix in="fine" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 0 0 -5.4" result="dots" />
+            <feFlood style={{ floodColor: 'var(--ill-ground)' }} result="ink" />
+            <feComposite in="ink" in2="dots" operator="in" result="inkDots" />
+            <feComposite in="inkDots" in2="light" operator="in" result="screen" />
+            <feMerge>
+              <feMergeNode in="light" />
+              <feMergeNode in="screen" />
+            </feMerge>
+          </filter>
+        </defs>
+        {/* at rest (and under reduced motion) the finished figure */}
+        <g filter="url(#sm-print-analysis)">
+          <Chart key={playing ? n : 'still'} />
+        </g>
       </svg>
-      <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-em-text">{ANALYSES[k]}</span>
+      {label ? (
+        <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-(--ill-ink)">{ANALYSES[k]}</span>
+      ) : null}
     </div>
   );
 }

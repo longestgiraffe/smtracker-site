@@ -1,3 +1,4 @@
+import { IllustrationFilters } from '@/components/illustration-filters';
 import { Providers } from '@/components/providers';
 import type { Metadata } from 'next';
 import { Geist_Mono } from 'next/font/google';
@@ -55,6 +56,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
       suppressHydrationWarning
     >
       <body className="flex min-h-screen flex-col font-sans antialiased">
+        <IllustrationFilters />
         <Providers>{children}</Providers>
       </body>
     </html>

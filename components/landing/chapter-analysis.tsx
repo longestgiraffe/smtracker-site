@@ -4,14 +4,16 @@
 // the screen recordings on it (Recording), the stack of five analysis prints with its arrows (AnalysisStack), and
 // the three cards of "From start to finish" (OverviewCards), each with a live demo from pipeline.tsx.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useMotionValue, useSpring, type Transition } from 'motion/react';
 import { motionTokens } from '@/lib/motion-tokens';
 import { FlipButton } from '@/components/landing/polaroid-back';
 // a real recording of SMTracker 3's outline editing (macOS): the tool row, the image and the status line, cut from
 // one screen recording and stacked; its first frame. The video itself is public/media/cell-outlines.mp4.
 import outlinesPoster from '@/components/landing/assets/cell-outlines-poster.jpg';
-import { AnalysisDemo, OutlinesDemo, PlaybackDemo } from '@/components/landing/pipeline';
+import { ANALYSES as CHART_NAMES, AnalysisDemo, OUTLINE_OPS, OutlinesDemo } from '@/components/landing/pipeline';
+import { KeyIcon } from '@/components/landing/key-icons';
+import { HeroCells, type Field } from '@/components/landing/hero-cells';
 import { ANALYSES, PrintBackPicture, PrintPicture, StackControls } from '@/components/landing/analysis-prints';
 
 /* ---------- the real recordings ---------- */
@@ -419,7 +421,7 @@ export function AnalysisStack({
   );
 }
 
-/* ---------- "From start to finish": three cards ---------- */
+/* ---------- "From start to finish": three instruments ---------- */
 
 const OVERVIEW = [
   {
@@ -432,34 +434,197 @@ const OVERVIEW = [
   },
   {
     title: 'Analyses',
-    line: 'SQD, MSD, Apparent D and more, from the same tracks.',
+    line: 'SQD, MSD, Spatial Map and more, from the same tracks.',
   },
 ];
 
-// The cards are prints like the tracker cards (.sm-card in app/global.css) but stay still (.sm-card-still):
-// their demos are the motion here, and one moving thing per card is enough.
+// The Tracking instrument's screen: the hero's microscope image (components/landing/hero-cells.tsx), without the
+// loupe, filling the screen. The sample tracks' three cells (lib/sample-tracks.ts), in the hero's units (a cell
+// ~8.6 wide): 70 × 44 units, the screen's 16:10, two camera pixels a unit.
+const TRACKING_FIELD: Field = {
+  cols: 70,
+  rows: 44,
+  sub: 2,
+  drift: 0.4,
+  cells: [
+    { cx: 19.3, cy: 13.1, len: 29.2, w: 8.6, ang: -0.2, phase: 0, pace: 1 },
+    { cx: 49.9, cy: 12.1, len: 27.1, w: 8.4, ang: 0.24, phase: 2.1, pace: 0.83 },
+    { cx: 37.1, cy: 30.6, len: 30.6, w: 8.6, ang: -0.06, phase: 4.2, pace: 1.17 },
+  ],
+};
+
+// the movie's speeds, from the Slower and Faster keys
+const SPEEDS = [0.5, 1, 2];
 
 /**
- * "From start to finish": the three cards, each with its live demo on top and its words below; in a row from
- * tablet width, one under another on phones. The demos play while `playing` (the section is in view).
+ * A key on an instrument, in the Braun manner: a small indicator light, a matte cap set into the case, and the key's
+ * name printed on the case below it. All three are one button, so the whole column is what you press. `main`: the
+ * instrument's main key, in the orange.
+ */
+function Key({
+  children,
+  on = false,
+  onClick,
+  label,
+  disabled = false,
+  main = false,
+  icon,
+  joined,
+}: {
+  children: ReactNode;
+  on?: boolean;
+  onClick: () => void;
+  label?: string;
+  disabled?: boolean;
+  main?: boolean;
+  /** the symbol printed on the cap (components/landing/key-icons.tsx) */
+  icon?: ReactNode;
+  /** a key in a joined strip, like a cassette player's transport keys: its place in the strip */
+  joined?: 'start' | 'mid' | 'end';
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      data-on={on || undefined}
+      className="sm-key flex min-h-11 min-w-0 flex-1 flex-col items-center gap-[0.45em] pt-[0.15em] pb-[0.1em]"
+    >
+      <span aria-hidden="true" className="sm-light" />
+      <span aria-hidden="true" className={`sm-cap ${main ? 'sm-cap-main' : ''} ${joined ? `sm-cap-joined sm-cap-${joined}` : ''}`}>
+        {icon}
+      </span>
+      <span className="sm-label max-w-full truncate">{children}</span>
+    </button>
+  );
+}
+
+/**
+ * An instrument: a body with its screen (the demo) and a row of keys under it, its name and line printed on the page
+ * beneath.
+ */
+function Instrument({
+  title,
+  line,
+  palette,
+  screen,
+  keys,
+  keysLabel,
+}: {
+  title: string;
+  line: string;
+  palette: string;
+  screen: ReactNode;
+  keys: ReactNode;
+  keysLabel: string;
+}) {
+  return (
+    <figure className="m-0 flex flex-col">
+      {/* upright, as devices stand (the page's loose prints and stamps are the ones tilted), which also keeps the
+          small printed names crisp */}
+      <div className="sm-instrument @container relative rounded-[14px] p-[5%] pb-[4.5%]">
+        {/* the maker's mark, printed small in the band of case above the screen, centered in it and lined up with the
+            screen's left edge, as Braun printed its name */}
+        <span aria-hidden="true" className="sm-mark absolute top-[2.5cqw] left-[5cqw] -translate-y-1/2">
+          SMTracker
+        </span>
+        <div className={`${palette} sm-screen relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-(--ill-ground)`}>
+          {screen}
+        </div>
+        <div role="group" aria-label={keysLabel} className="mt-[4%] flex gap-[2%]">
+          {keys}
+        </div>
+      </div>
+      <figcaption className="flex flex-col gap-2 px-1 pt-6 pb-2 lg:pt-7">
+        <span className="font-display text-[18px] leading-tight lg:text-[20px]">{title}</span>
+        <span className="text-[13px] leading-snug font-[425] text-(--landing-body) lg:text-[14px]">{line}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * "From start to finish": three instruments, one per stage, each with a screen showing its live demo and real keys
+ * that drive it (Tracking: play or pause, slower, faster; Cell outlines: the four edits; Analyses: the three
+ * analyses). Each plays on its own; a key pressed plays that one, then the rest follow in turn. In a row from tablet width, one under another on phones.
  */
 export function OverviewCards({ playing }: { playing: boolean }) {
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  // Stop: pause, and clear the tracks, so Play starts them afresh
+  const [rewind, setRewind] = useState(0);
+  // a key pressed: that one plays first, then the rest follow in turn (each press starts the cycle again from it)
+  const [edit, setEdit] = useState({ from: 0, press: 0 });
+  const [editShown, setEditShown] = useState(0);
+  const [analysis, setAnalysis] = useState({ from: 0, press: 0 });
+  const [analysisShown, setAnalysisShown] = useState(0);
+  const onEdit = useCallback((i: number) => setEditShown(i), []);
+  const onAnalysis = useCallback((i: number) => setAnalysisShown(i), []);
+  const s = SPEEDS.indexOf(speed);
   return (
-    <div className="grid gap-4 md:grid-cols-3 lg:gap-6">
-      {OVERVIEW.map((o, i) => (
-        <div key={o.title} className="sm-card sm-card-still @container flex h-full flex-col border px-[6%] pt-[6%] pb-[3%]">
-          <div className="aspect-[16/10] w-full overflow-hidden rounded-[2px] bg-(--ill-ground) p-2">
-            {i === 0 ? <PlaybackDemo playing={playing} /> : null}
-            {i === 1 ? <OutlinesDemo playing={playing} /> : null}
-            {i === 2 ? <AnalysisDemo playing={playing} /> : null}
-          </div>
-          {/* the caption: room below the picture, title and line kept as a pair */}
-          <div className="flex flex-col gap-2 px-1 pt-5 pb-2 lg:pt-6">
-            <span className="font-display text-[18px] leading-tight lg:text-[20px]">{o.title}</span>
-            <span className="text-[13px] leading-snug font-[425] text-(--landing-body) lg:text-[14px]">{o.line}</span>
-          </div>
-        </div>
-      ))}
+    <div className="grid gap-x-6 gap-y-10 pt-2 md:grid-cols-3 lg:gap-x-8">
+      <Instrument
+        title={OVERVIEW[0].title}
+        line={OVERVIEW[0].line}
+        palette="ink-tracking"
+        keysLabel="Movie playback"
+        screen={<HeroCells paused={!playing || paused} speed={speed} rewind={rewind} field={TRACKING_FIELD} loupe={false} fade={false} />}
+        keys={
+          <>
+            {/* the transport keys, joined in one strip as on a cassette player */}
+            <div className="flex min-w-0 flex-[4]">
+              <Key joined="start" icon={KeyIcon.stop} onClick={() => { setPaused(true); setRewind((n) => n + 1); }} label="Stop">
+                Stop
+              </Key>
+              <Key joined="mid" icon={KeyIcon.slower} onClick={() => setSpeed(SPEEDS[Math.max(0, s - 1)])} disabled={s === 0} label={`Slower (now ${speed}×)`}>
+                Slower
+              </Key>
+              <Key joined="mid" main icon={paused ? KeyIcon.play : KeyIcon.pause} on={!paused} onClick={() => setPaused((p) => !p)} label={paused ? 'Play' : 'Pause'}>
+                {paused ? 'Play' : 'Pause'}
+              </Key>
+              <Key joined="end" icon={KeyIcon.faster} onClick={() => setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, s + 1)])} disabled={s === SPEEDS.length - 1} label={`Faster (now ${speed}×)`}>
+                Faster
+              </Key>
+            </div>
+            <span className="sm-key flex min-w-0 flex-1 flex-col items-center gap-[0.45em] pt-[0.15em] pb-[0.1em]">
+              <span aria-hidden="true" className="sm-light invisible" />
+              {/* as tall as a key's cap (both sized in the row's own em), so the names below line up */}
+              <span className="sm-readout flex h-[1.9em] w-[min(80%,3.6em)] items-center justify-center rounded-[0.4em]">
+                <span aria-live="polite" className="font-card text-[clamp(9px,3.1cqw,11px)]">
+                  {speed}×
+                </span>
+              </span>
+              <span aria-hidden="true" className="sm-label">Speed</span>
+            </span>
+          </>
+        }
+      />
+      <Instrument
+        title={OVERVIEW[1].title}
+        line={OVERVIEW[1].line}
+        palette="ink-outlines"
+        keysLabel="Outline edits"
+        screen={<OutlinesDemo key={edit.press} playing={playing} from={edit.from} onShow={onEdit} label={false} />}
+        keys={OUTLINE_OPS.map((o, i) => (
+          <Key key={o.op} icon={KeyIcon[o.op]} on={editShown === i} onClick={() => setEdit((e) => ({ from: i, press: e.press + 1 }))}>
+            {o.name}
+          </Key>
+        ))}
+      />
+      <Instrument
+        title={OVERVIEW[2].title}
+        line={OVERVIEW[2].line}
+        palette="ink-analysis"
+        keysLabel="Analyses"
+        screen={<AnalysisDemo key={analysis.press} playing={playing} from={analysis.from} onShow={onAnalysis} label={false} />}
+        keys={(['SQD', 'MSD', 'Spatial Map'] as const).map((name, i) => (
+          <Key key={name} icon={[KeyIcon.sqd, KeyIcon.msd, KeyIcon.spatialMap][i]} on={analysisShown === i} onClick={() => setAnalysis((a) => ({ from: i, press: a.press + 1 }))} label={CHART_NAMES[i]}>
+            {name}
+          </Key>
+        ))}
+      />
     </div>
   );
 }

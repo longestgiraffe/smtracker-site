@@ -25,10 +25,10 @@ export function StampFace({ s, i, float = false }: { s: Source; i: number; float
           : undefined
       }
     >
-      <div className="sm-stamp @container size-full">
+      <div className="sm-stamp stamp-blue @container size-full">
         <div className="flex size-full flex-col border border-(--print-edge) px-[7%] pt-[6%] pb-[5%] @max-[3rem]:px-[2%]">
           {/* under 48 px inside (the smallest phones) a stamp keeps only its name: the picture would be a speck */}
-          <div className="ill-ink stamp-picture aspect-square w-full overflow-hidden @max-[3rem]:hidden">
+          <div className="ill-ink ill-stamp stamp-picture aspect-square w-full overflow-hidden @max-[3rem]:hidden">
             <Picture kind={s.kind} i={i} />
           </div>
           <div className="mt-auto flex flex-col items-center pt-[5%] text-center @max-[3rem]:my-auto @max-[3rem]:pt-0">

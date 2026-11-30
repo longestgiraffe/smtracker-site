@@ -226,16 +226,34 @@ export function Landing() {
 
       {/* ---------- the title ---------- */}
       <section ref={heroRef} className="relative flex min-h-svh flex-col overflow-hidden pt-[65px]">
-        {/* the three cells, floating. On short phones (up to 800 px tall) they are smaller and higher, and the
-            title moves up under them, so the screen holds both. */}
+        {/* the three cells, floating. From tablet width they are centered on the same line as the title block (the
+            page's middle, nudged for the bar above and for where the cells sit in their drawing), at any window
+            height. On short phones (up to 800 px tall) they are smaller and higher, and the title moves up under
+            them, so the screen holds both. */}
         <div
           aria-hidden="true"
-          className="absolute top-[121px] right-[4%] aspect-[44/40] w-[44%] max-sm:[@media(max-height:800px)]:top-[77px] max-sm:[@media(max-height:800px)]:w-[38%] sm:top-auto sm:-right-[6%] sm:-bottom-[12%] sm:w-[56%] sm:opacity-70 md:top-[calc(65px+16%)] md:right-[2%] md:bottom-auto md:w-[34%] md:opacity-100 lg:top-[calc(65px+18%)] lg:right-[3.5%] lg:w-[35%]"
+          className="absolute top-[121px] right-[4%] aspect-[44/40] w-[44%] max-sm:[@media(max-height:800px)]:top-[77px] max-sm:[@media(max-height:800px)]:w-[38%] sm:top-auto sm:-right-[6%] sm:-bottom-[12%] sm:w-[56%] sm:opacity-70 md:top-[calc(50%-5px)] md:right-[2%] md:bottom-auto md:w-[34%] md:-translate-y-1/2 md:opacity-100 lg:right-[3.5%] lg:w-[35%]"
         >
           <Reveal kind="picture" className="size-full">
-            <div className="sm-cluster-x size-full">
-              {/* paper-colored cells: a printed figure, where the warm molecules are the signal */}
-              <div className="sm-cluster-y size-full" style={{ '--ill-fill': '#f1f3ea' } as CSSProperties}>
+            <div className="size-full">
+              {/* the specimen: the cells in gray phase contrast, each molecule a small point of light with its
+                  track in orange, and a loupe onto the fluorescence view, a black field where the molecules are
+                  white light. The orange is the hero's only color. */}
+              <div
+                className="size-full"
+                style={
+                  {
+                    '--ill-grid': '#3a3a3a',
+                    '--ill-spot': '#b8b8b8',
+                    '--ill-spot-strong': '#ffffff',
+                    '--ill-track': '#ff7a45',
+                    '--ill-loupe-paper': '#0b0b0b',
+                    '--ill-loupe-fill': '#191919',
+                    '--ill-loupe-line': '#3d3d3d',
+                    '--ill-loupe-rim': '#171717',
+                  } as CSSProperties
+                }
+              >
                 <HeroCells paused={!heroShown} />
               </div>
             </div>

@@ -8,6 +8,11 @@
 // (asked the same day). Each leaves a short track that fades: a tight knot for the slow one, an open path
 // for the fast one.
 // Pixels are the camera data, the smooth outline is the cell SMTracker found, the line is its track.
+// To the eye the cells are a phase-contrast image, gray, as the app shows them, with each molecule a small point
+// of light and its track overlaid in orange, as the app overlays them; a loupe glides over them,
+// following one molecule and then another, and under it, magnified, is the camera's fluorescence view: a black
+// field where the molecules are white light and their tracks are drawn in the site's orange, the hero's only
+// color. Looking closer is what reveals the motion, which is what SMTracker does.
 //
 // Canvas, drawn only in the browser (the server renders an empty canvas, so nothing can mismatch).
 // 15 camera frames per second; pauses off-screen and in background tabs; one still frame under reduced motion.
@@ -15,24 +20,40 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
 
-const COLS = 44; // camera pixels across the drawing (fewer = more zoomed in)
-const ROWS = 40;
 const FPS = 15;
 const TAIL = 14; // positions in each molecule's track (about a second)
 const PSF = 0.75; // spot width, in camera pixels
+const LOUPE_R = 8.6; // the loupe's outer radius (its bezel included), in drawing units
+const ZOOM = 2.2; // how much it magnifies
+const DWELL = 4.5; // seconds the loupe follows one molecule before moving to another
+/** engraved on the bezel, as on a real loupe: what it shows, and how much it magnifies */
+const ENGRAVING = 'FLUORESCENCE · 2.2×';
 
-type Cell = { cx: number; cy: number; len: number; w: number; ang: number; phase: number };
+export type Cell = { cx: number; cy: number; len: number; w: number; ang: number; phase: number; pace: number };
+/**
+ * A drawing: its size in the units the cells and molecules move in (a cell is about 8.7 units wide), its cells,
+ * how many camera pixels a unit is drawn as (`sub`), and how far each cell drifts (`drift`, units).
+ */
+export type Field = { cols: number; rows: number; cells: Cell[]; sub: number; drift: number };
 type Mol = { cell: number; u: number; v: number; vu: number; vv: number; au: number; av: number; fast: boolean; side: number; tail: [number, number][] };
 
-// in camera pixels; three cells packed close, like a small colony. The nearest gaps between outlines
-// stay at least 0.6 px (top/middle) and 0.46 px (middle/bottom) through the drift: checked over ten
-// minutes of movie, and no cell ever leaves the drawing.
-const CELLS: Cell[] = [
-  { cx: 17, cy: 10.5, len: 27, w: 9.5, ang: -0.3, phase: 0 },
-  { cx: 27.2, cy: 23.2, len: 28, w: 9.5, ang: 0.22, phase: 2.1 },
-  { cx: 16.4, cy: 33.6, len: 25, w: 9, ang: -0.08, phase: 4.2 },
-];
-const DRIFT = 0.18; // camera pixels; each cell moves at most this far, so two can close a gap by 0.36 at most
+// in drawing units; three cells packed close, like a small colony. Each drifts and turns on its own (DRIFT,
+// TURN), at its own pace: through it the nearest gap between two outlines stays at least 0.42 units, and every cell stays at least
+// 0.5 units inside the drawing (checked over ten minutes of movie).
+// The hero's drawing, 44 × 40 units, three camera pixels a unit (a cell ~28 pixels wide).
+const HERO_FIELD: Field = {
+  cols: 44,
+  rows: 40,
+  sub: 3,
+  drift: 0.6, // units each cell moves at most, each on its own slow rhythm
+  cells: [
+    { cx: 16.9, cy: 10.2, len: 27, w: 8.7, ang: -0.3, phase: 0, pace: 1 },
+    { cx: 27.4, cy: 23.2, len: 28, w: 8.7, ang: 0.22, phase: 2.1, pace: 0.83 },
+    { cx: 16.2, cy: 33.9, len: 25, w: 8.2, ang: -0.08, phase: 4.2, pace: 1.17 },
+  ],
+};
+const TURN = 0.02; // radians each cell turns at most (about 1°)
+const SWAY = 3.6; // how quickly the cells drift: a cycle of about 5 to 9 seconds, at each cell's own pace
 /** camera pixels kept clear across the middle of a cell: each molecule stays on its own side of it */
 const GAP = 6;
 /** a molecule's own half of its cell (`side` -1 or 1 along the cell's long axis), the middle band left clear */
@@ -50,8 +71,8 @@ const gauss = () => {
   return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * Math.random());
 };
 
-function spawn(cell: number, fast: boolean, side: number): Mol {
-  const c = CELLS[cell];
+function spawn(cells: Cell[], cell: number, fast: boolean, side: number): Mol {
+  const c = cells[cell];
   let u = 0;
   let v = 0;
   // the slow one's place sits a little further from the middle, so its knot stays on its side too
@@ -74,12 +95,14 @@ function palette(el?: Element | null) {
   const cs = getComputedStyle(el ?? document.documentElement);
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   const fill = v('--ill-fill', '#e6f3c2');
+  // under the loupe: the fluorescence view, a dark field where the cells are ink and the molecules light
+  const deepFill = v('--ill-loupe-fill', fill);
   const grid = v('--ill-grid', '#d2e99a');
   const spot = v('--ill-spot', '#b5da55');
   const strong = v('--ill-spot-strong', '#7fa81c');
   // lit-pixel colors: from the cell's own fill up to the brightest spot
   const stops: [number, [number, number, number]][] = [
-    [0, hexRgb(fill)],
+    [0, hexRgb(deepFill)],
     [0.35, hexRgb(grid)],
     [0.7, hexRgb(spot)],
     [1, hexRgb(strong)],
@@ -96,10 +119,45 @@ function palette(el?: Element | null) {
   // tracks: the dark track green on light grounds; in the dark the brighter spot green, so they glow too
   const dark = document.documentElement.classList.contains('dark');
   const track = dark ? spot : v('--ill-track', '#4a6810');
-  return { fill, line: v('--ill-line', '#5f8412'), track, lut };
+  // each molecule's glow: its brightest color, faded out (a point-spread function seen as light)
+  const glow = hexRgb(strong).join(',');
+  return {
+    fill,
+    line: v('--ill-line', '#5f8412'),
+    track,
+    lut,
+    glow,
+    paper: v('--ill-loupe-paper', '#ffffff'),
+    dot: hexRgb(v('--ill-track', '#4a6810')).join(','),
+    deepFill,
+    deepLine: v('--ill-loupe-line', v('--ill-line', '#5f8412')),
+    rim: v('--ill-loupe-rim', '#1c21b5'),
+    mono: cs.getPropertyValue('--font-geist-mono').trim() || 'ui-monospace, monospace',
+  };
 }
 
-export function HeroCells({ paused = false }: { paused?: boolean }) {
+/**
+ * `field`: the drawing (the hero's by default). `loupe`: the magnifier over it (the hero has one; a small card
+ * doesn't). `fade`: the gray ground fades out away from the cells, so they sit on the page without a box (a card,
+ * which has its own frame, keeps the ground whole).
+ */
+export function HeroCells({
+  paused = false,
+  field = HERO_FIELD,
+  loupe: withLoupe = true,
+  fade = true,
+  speed = 1,
+  rewind = 0,
+}: {
+  paused?: boolean;
+  field?: Field;
+  loupe?: boolean;
+  fade?: boolean;
+  /** how fast the movie plays: 1 is the camera's 15 frames a second (an instrument's Slower and Faster keys) */
+  speed?: number;
+  /** changed to clear the tracks (an instrument's Stop key), so they start afresh */
+  rewind?: number;
+}) {
   const reduce = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // stop drawing the cells while they are scrolled out of view
@@ -107,19 +165,30 @@ export function HeroCells({ paused = false }: { paused?: boolean }) {
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+  const speedRef = useRef(speed);
+  useEffect(() => {
+    speedRef.current = speed;
+  }, [speed]);
+  const rewindRef = useRef(false);
+  useEffect(() => {
+    if (rewind) rewindRef.current = true;
+  }, [rewind]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
+    const { cols: COLS, rows: ROWS, sub: SUB, cells: CELLS, drift: DRIFT } = field;
+    const FC = COLS * SUB; // camera pixels across
+    const FR = ROWS * SUB;
     let colors = palette(canvasRef.current);
     let px = 8; // css pixels per camera pixel
     const mols: Mol[] = CELLS.flatMap((_, i) => {
       const side = Math.random() < 0.5 ? -1 : 1;
-      return [spawn(i, false, side), spawn(i, true, -side)];
+      return [spawn(CELLS, i, false, side), spawn(CELLS, i, true, -side)];
     });
-    const light = new Float32Array(COLS * ROWS);
+    const light = new Float32Array(FC * FR);
     let t = 0; // seconds of movie
 
     const size = () => {
@@ -134,9 +203,9 @@ export function HeroCells({ paused = false }: { paused?: boolean }) {
 
     // a cell's drift: a fraction of a camera pixel, slow, each on its own phase
     const pose = (c: Cell) => ({
-      cx: c.cx + Math.sin(t * 0.31 + c.phase) * DRIFT,
-      cy: c.cy + Math.sin(t * 0.23 + c.phase * 1.7) * DRIFT,
-      ang: c.ang + Math.sin(t * 0.17 + c.phase) * 0.004,
+      cx: c.cx + Math.sin(t * 0.31 * SWAY * c.pace + c.phase) * DRIFT,
+      cy: c.cy + Math.sin(t * 0.23 * SWAY * c.pace + c.phase * 1.7) * DRIFT,
+      ang: c.ang + Math.sin(t * 0.17 * SWAY * c.pace + c.phase) * TURN,
     });
     const toCamera = (m: Mol) => {
       const p = pose(CELLS[m.cell]);
@@ -174,12 +243,111 @@ export function HeroCells({ paused = false }: { paused?: boolean }) {
       }
     };
 
-    const draw = () => {
-      const W = COLS * px;
-      const H = ROWS * px;
-      ctx.clearRect(0, 0, W, H);
+    // the loupe: where it is (camera pixels), and which molecule it is looking for
+    // (x, y): the lens, kept whole inside the drawing; (fx, fy): the point it magnifies, the molecule itself, so the
+    // molecule sits in the middle of the lens even where the lens can't go right over it
+    const loupe = { x: 0, y: 0, fx: 0, fy: 0, k: 0, since: 0 };
+    const aim = () => {
+      const [x, y] = toCamera(mols[loupe.k]);
+      const m = LOUPE_R + 0.4;
+      return [Math.min(Math.max(x, m), COLS - m), Math.min(Math.max(y, m), ROWS - m), x, y];
+    };
 
-      // the cells: fill first, so the lit pixels sit on it
+    // a fixed camera noise per pixel, so the image has a grain that doesn't crawl
+    const grain = Float32Array.from({ length: FC * FR }, () => gauss() * 0.035);
+
+    // To the eye: the cells in phase contrast, as the app shows them. Each camera pixel's gray comes from how far
+    // it is from the nearest cell edge: dark inside a cell, the bright halo just outside its edge, a light ground
+    // beyond, blended across the edge so the outline is smooth. The ground fades out away from the cells, so they
+    // sit on the page without a box. Rendered into a small offscreen image once per camera frame, then drawn
+    // scaled up, pixels kept sharp.
+    const img = document.createElement('canvas');
+    img.width = FC;
+    img.height = FR;
+    const ictx = img.getContext('2d')!;
+    const pixels = ictx.createImageData(FC, FR);
+    let rendered = -1;
+    const smooth = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const renderPhase = () => {
+      const poses = CELLS.map((c) => {
+        const p = pose(c);
+        return { c, p, cos: Math.cos(p.ang), sin: Math.sin(p.ang) };
+      });
+      const data = pixels.data;
+      for (let j = 0; j < FR; j++) {
+        for (let i = 0; i < FC; i++) {
+          const x = (i + 0.5) / SUB;
+          const y = (j + 0.5) / SUB;
+          let d = Infinity;
+          for (const { c, p, cos, sin } of poses) {
+            const dx = x - p.cx;
+            const dy = y - p.cy;
+            const u = dx * cos + dy * sin;
+            const v = -dx * sin + dy * cos;
+            const du = Math.max(Math.abs(u) - (c.len / 2 - c.w / 2), 0);
+            d = Math.min(d, Math.sqrt(du * du + v * v) - c.w / 2);
+          }
+          // inside: darker toward the edge, lighter through the middle; outside: the bright halo, then the ground
+          const gIn = 0.34 + 0.12 * Math.min(1, -d / 3.2);
+          const gOut = 0.78 + 0.19 * Math.exp(-Math.max(d, 0) / 0.7) - 0.04 * Math.exp(-Math.max(d, 0) / 3);
+          const t = smooth(-0.3, 0.3, d);
+          const g = Math.min(1, Math.max(0, gIn * (1 - t) + gOut * t + grain[j * FC + i]));
+          // only the ground fades: away from the cells, and toward the drawing's edges, so no edge shows
+          const edge = Math.min(x, y, COLS - x, ROWS - y);
+          const aGround = !fade ? 1 : Math.exp(-Math.max(0, d - 0.9) / 1.3) * Math.min(1, Math.max(0, (edge - 0.5) / 3));
+          const a = 1 - t + t * aGround;
+          const o = (j * FC + i) * 4;
+          const k = Math.round(g * 255);
+          data[o] = k;
+          data[o + 1] = k;
+          data[o + 2] = k;
+          data[o + 3] = Math.round(a * 255);
+        }
+      }
+      ictx.putImageData(pixels, 0, 0);
+      rendered = t;
+    };
+    const phase = () => {
+      if (rendered !== t) renderPhase();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, 0, 0, COLS * px, ROWS * px);
+      ctx.imageSmoothingEnabled = true;
+      // the tracks over the image, as the app overlays them, and each molecule a small point of light
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const m of mols) {
+        ctx.strokeStyle = colors.track;
+        ctx.lineWidth = 1.25;
+        for (let k = 1; k < m.tail.length; k++) {
+          ctx.globalAlpha = (k / m.tail.length) * 0.85;
+          ctx.beginPath();
+          ctx.moveTo(m.tail[k - 1][0] * px, m.tail[k - 1][1] * px);
+          ctx.lineTo(m.tail[k][0] * px, m.tail[k][1] * px);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        const [x, y] = toCamera(m);
+        const g = ctx.createRadialGradient(x * px, y * px, 0, x * px, y * px, px * 1.1);
+        g.addColorStop(0, 'rgba(255,255,255,0.95)');
+        g.addColorStop(0.35, `rgba(${colors.dot},0.55)`);
+        g.addColorStop(1, `rgba(${colors.dot},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x * px, y * px, px * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    // the cells: in phase contrast to the eye, and under the loupe the fluorescence camera's view, where the
+    // molecules are light and leave their tracks
+    const scene = (detail: boolean) => {
+      if (!detail) {
+        phase();
+        return;
+      }
       const shape = (c: Cell) => {
         const p = pose(c);
         ctx.save();
@@ -189,64 +357,196 @@ export function HeroCells({ paused = false }: { paused?: boolean }) {
         ctx.roundRect((-c.len / 2) * px, (-c.w / 2) * px, c.len * px, c.w * px, (c.w / 2) * px);
         ctx.restore();
       };
-      ctx.fillStyle = colors.fill;
+      ctx.fillStyle = colors.deepFill;
       for (const c of CELLS) {
         shape(c);
         ctx.fill();
       }
 
-      // the camera image: each molecule spreads its light over the pixels around it
-      light.fill(0);
-      for (const m of mols) {
-        const [x, y] = toCamera(m);
-        const x0 = Math.floor(x);
-        const y0 = Math.floor(y);
-        for (let j = y0 - 2; j <= y0 + 2; j++) {
-          if (j < 0 || j >= ROWS) continue;
-          for (let i = x0 - 2; i <= x0 + 2; i++) {
-            if (i < 0 || i >= COLS) continue;
-            const dx = i + 0.5 - x;
-            const dy = j + 0.5 - y;
-            light[j * COLS + i] += Math.exp(-(dx * dx + dy * dy) / (2 * PSF * PSF));
+      {
+        // a soft glow under each molecule, so the eye goes to the light first
+        for (const m of mols) {
+          const [x, y] = toCamera(m);
+          const g = ctx.createRadialGradient(x * px, y * px, 0, x * px, y * px, px * 3.2);
+          g.addColorStop(0, `rgba(${colors.glow},0.42)`);
+          g.addColorStop(0.45, `rgba(${colors.glow},0.16)`);
+          g.addColorStop(1, `rgba(${colors.glow},0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x * px, y * px, px * 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // the camera image: each molecule spreads its light over the pixels around it
+        light.fill(0);
+        const sp = PSF * SUB; // the spot's width, in camera pixels
+        for (const m of mols) {
+          const [mx, my] = toCamera(m);
+          const x = mx * SUB;
+          const y = my * SUB;
+          const x0 = Math.floor(x);
+          const y0 = Math.floor(y);
+          const reach = Math.ceil(sp * 3);
+          for (let j = y0 - reach; j <= y0 + reach; j++) {
+            if (j < 0 || j >= FR) continue;
+            for (let i = x0 - reach; i <= x0 + reach; i++) {
+              if (i < 0 || i >= FC) continue;
+              const dx = i + 0.5 - x;
+              const dy = j + 0.5 - y;
+              light[j * FC + i] += Math.exp(-(dx * dx + dy * dy) / (2 * sp * sp));
+            }
+          }
+        }
+        const q = px / SUB;
+        for (let j = 0; j < FR; j++) {
+          for (let i = 0; i < FC; i++) {
+            const v = Math.min(1, light[j * FC + i] * 1.25);
+            if (v < 0.1) continue;
+            ctx.fillStyle = colors.lut[Math.round(v * 47)];
+            // a hair smaller than the pixel, so neighboring lit pixels read as pixels
+            ctx.fillRect(i * q + 0.3, j * q + 0.3, q - 0.6, q - 0.6);
           }
         }
       }
-      for (let j = 0; j < ROWS; j++) {
-        for (let i = 0; i < COLS; i++) {
-          const v = Math.min(1, light[j * COLS + i] * 1.25);
-          if (v < 0.12) continue;
-          ctx.fillStyle = colors.lut[Math.round(v * 47)];
-          // a hair smaller than the pixel, so neighboring lit pixels read as pixels
-          ctx.fillRect(i * px + 0.5, j * px + 0.5, px - 1, px - 1);
-        }
-      }
 
-      ctx.strokeStyle = colors.line;
+      ctx.strokeStyle = colors.deepLine;
       ctx.lineWidth = 1.5;
       for (const c of CELLS) {
         shape(c);
         ctx.stroke();
       }
 
-      // the tracks: short, fading toward their old end
-      ctx.strokeStyle = colors.track;
-      ctx.lineWidth = 1.75;
-      ctx.lineCap = 'round';
-      for (const m of mols) {
-        for (let k = 1; k < m.tail.length; k++) {
-          ctx.globalAlpha = (k / m.tail.length) * 0.9;
-          ctx.beginPath();
-          ctx.moveTo(m.tail[k - 1][0] * px, m.tail[k - 1][1] * px);
-          ctx.lineTo(m.tail[k][0] * px, m.tail[k][1] * px);
-          ctx.stroke();
+      {
+        // the tracks: short, fading toward their old end
+        ctx.strokeStyle = colors.track;
+        ctx.lineWidth = 1.75;
+        ctx.lineCap = 'round';
+        for (const m of mols) {
+          for (let k = 1; k < m.tail.length; k++) {
+            ctx.globalAlpha = (k / m.tail.length) * 0.9;
+            ctx.beginPath();
+            ctx.moveTo(m.tail[k - 1][0] * px, m.tail[k - 1][1] * px);
+            ctx.lineTo(m.tail[k][0] * px, m.tail[k][1] * px);
+            ctx.stroke();
+          }
         }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
+    };
+
+    const draw = () => {
+      const W = COLS * px;
+      const H = ROWS * px;
+      ctx.clearRect(0, 0, W, H);
+      // to the eye: the cells in phase contrast, with the tracks overlaid
+      scene(false);
+      if (!withLoupe) return;
+
+      // the loupe, a solid instrument lying just above the image: a cast shadow on the cells, a beveled
+      // bezel with its engraving, and curved glass over the camera's magnified fluorescence view
+      const lx = loupe.x * px;
+      const ly = loupe.y * px;
+      const r = LOUPE_R * px;
+      const bezel = r * 0.17;
+      const glass = r - bezel;
+
+      // the shadow it casts, down and to the right, onto the cells
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.38)';
+      ctx.shadowBlur = r * 0.35;
+      ctx.shadowOffsetX = r * 0.08;
+      ctx.shadowOffsetY = r * 0.16;
+      ctx.fillStyle = colors.rim;
+      ctx.beginPath();
+      ctx.arc(lx, ly, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // under the glass, magnified, the camera's view: the molecules' light and where they went
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, ly, glass, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = colors.paper;
+      ctx.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.scale(ZOOM, ZOOM);
+      ctx.translate(-loupe.fx * px, -loupe.fy * px);
+      scene(true);
+      ctx.restore();
+      // the glass: darker toward its edge, where it curves away, and a soft highlight at the upper left
+      const edgeShade = ctx.createRadialGradient(lx, ly, glass * 0.55, lx, ly, glass);
+      edgeShade.addColorStop(0, 'rgba(0,0,0,0)');
+      edgeShade.addColorStop(1, 'rgba(0,0,0,0.45)');
+      ctx.fillStyle = edgeShade;
+      ctx.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
+      const hx = lx - glass * 0.42;
+      const hy = ly - glass * 0.46;
+      const shine = ctx.createRadialGradient(hx, hy, 0, hx, hy, glass * 0.62);
+      shine.addColorStop(0, 'rgba(255,255,255,0.22)');
+      shine.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+      shine.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = shine;
+      ctx.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
+      ctx.restore();
+
+      // the bezel: a ring lit from the upper left, so it has thickness
+      const bevel = ctx.createLinearGradient(lx - r, ly - r, lx + r, ly + r);
+      bevel.addColorStop(0, '#6b6b6b');
+      bevel.addColorStop(0.45, '#2a2a2a');
+      bevel.addColorStop(1, '#0d0d0d');
+      ctx.beginPath();
+      ctx.arc(lx, ly, r, 0, Math.PI * 2);
+      ctx.arc(lx, ly, glass, 0, Math.PI * 2, true);
+      ctx.fillStyle = bevel;
+      ctx.fill();
+      // a bright lip on the outer edge where the light falls, a dark seam where the glass sits
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath();
+      ctx.arc(lx, ly, r - 0.5, Math.PI * 1.05, Math.PI * 1.6);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      ctx.beginPath();
+      ctx.arc(lx, ly, glass + 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.beginPath();
+      ctx.arc(lx, ly, glass - 0.5, Math.PI * 0.1, Math.PI * 0.6);
+      ctx.stroke();
+
+      // the engraving, along the bottom of the bezel, read left to right
+      const size = Math.max(6.5, bezel * 0.5);
+      ctx.save();
+      ctx.font = `600 ${size}px ${colors.mono}`;
+      ctx.fillStyle = 'rgba(255,255,255,0.62)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const ring = r - bezel / 2;
+      const chars = [...ENGRAVING];
+      const widths = chars.map((ch) => ctx.measureText(ch).width + size * 0.14);
+      const span = widths.reduce((a, b) => a + b, 0) / ring;
+      let a = Math.PI / 2 + span / 2;
+      chars.forEach((ch, k) => {
+        const step = widths[k] / ring;
+        const at = a - step / 2;
+        ctx.save();
+        ctx.translate(lx + Math.cos(at) * ring, ly + Math.sin(at) * ring);
+        ctx.rotate(at - Math.PI / 2);
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+        a -= step;
+      });
+      ctx.restore();
     };
 
     size();
     // a few frames in, so the first picture already has its short tracks
     for (let k = 0; k < TAIL; k++) step();
+    // the loupe starts over a fast molecule (its track is the longer one), already in place
+    loupe.k = mols.findIndex((m) => m.fast);
+    [loupe.x, loupe.y, loupe.fx, loupe.fy] = aim();
     draw();
 
     const ro = new ResizeObserver(() => {
@@ -274,12 +574,44 @@ export function HeroCells({ paused = false }: { paused?: boolean }) {
       visible = entries[entries.length - 1].isIntersecting;
     });
     io.observe(canvas);
+    let prev = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (!visible || document.hidden || pausedRef.current) return;
-      if (now - last < 1000 / FPS) return;
-      last = now;
-      step();
+      // Stop: the tracks are cleared at once, even while paused
+      if (rewindRef.current) {
+        rewindRef.current = false;
+        for (const m of mols) m.tail = [];
+        draw();
+      }
+      if (!visible || document.hidden || pausedRef.current) {
+        prev = 0;
+        return;
+      }
+      const dt = prev ? Math.min((now - prev) / 1000, 0.1) : 0;
+      prev = now;
+      // the molecules move at the camera's 15 frames a second; the loupe glides at the screen's rate
+      if (now - last >= 1000 / (FPS * speedRef.current)) {
+        last = now;
+        step();
+      }
+      if (!withLoupe) {
+        draw();
+        return;
+      }
+      // it follows one molecule for a while, then moves on to the next
+      loupe.since += dt;
+      if (loupe.since > DWELL) {
+        loupe.since = 0;
+        loupe.k = (loupe.k + 1 + Math.floor(Math.random() * (mols.length - 1))) % mols.length;
+      }
+      const [tx, ty, fx, fy] = aim();
+      const ease = 1 - Math.exp(-dt * 1.4);
+      loupe.x += (tx - loupe.x) * ease;
+      loupe.y += (ty - loupe.y) * ease;
+      // the view keeps up with the molecule faster than the lens moves, so the molecule stays in sight
+      const keep = 1 - Math.exp(-dt * 3.5);
+      loupe.fx += (fx - loupe.fx) * keep;
+      loupe.fy += (fy - loupe.fy) * keep;
       draw();
     };
     raf = requestAnimationFrame(frame);
@@ -290,7 +622,7 @@ export function HeroCells({ paused = false }: { paused?: boolean }) {
       mo.disconnect();
       io.disconnect();
     };
-  }, [reduce]);
+  }, [reduce, field, withLoupe, fade]);
 
   return <canvas ref={canvasRef} aria-hidden="true" className="block w-full" />;
 }
