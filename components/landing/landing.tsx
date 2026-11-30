@@ -235,7 +235,7 @@ export function Landing() {
             height. */}
         <div
           aria-hidden="true"
-          className="absolute top-[77px] right-[4%] aspect-[44/40] w-[92%] max-sm:[@media(max-height:800px)]:top-[73px] max-sm:[@media(max-height:800px)]:right-[15%] max-sm:[@media(max-height:800px)]:w-[70%] sm:top-auto sm:-right-[6%] sm:-bottom-[12%] sm:w-[56%] sm:opacity-70 md:top-[calc(50%-5px)] md:right-[2%] md:bottom-auto md:w-[34%] md:-translate-y-1/2 md:opacity-100 lg:right-[3.5%] lg:w-[35%]"
+          className="absolute top-[77px] right-[4%] aspect-[44/40] w-[92%] max-sm:[@media(max-height:800px)]:top-[73px] max-sm:[@media(min-height:721px)_and_(max-height:800px)]:right-[15%] max-sm:[@media(min-height:721px)_and_(max-height:800px)]:w-[70%] max-sm:[@media(max-height:720px)]:right-[22%] max-sm:[@media(max-height:720px)]:w-[56%] sm:top-auto sm:-right-[6%] sm:-bottom-[12%] sm:w-[56%] sm:opacity-70 md:top-[calc(50%-5px)] md:right-[2%] md:bottom-auto md:w-[34%] md:-translate-y-1/2 md:opacity-100 lg:right-[3.5%] lg:w-[35%]"
         >
           <Reveal kind="picture" className="size-full">
             <div className="size-full">
@@ -263,8 +263,8 @@ export function Landing() {
           </Reveal>
         </div>
 
-        <div className="relative mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center px-6 py-16 max-sm:items-start max-sm:pb-2 max-sm:pt-[calc(36px+84vw)] max-sm:[@media(max-height:800px)]:pt-[calc(32px+64vw)] lg:grid-cols-12">
-          <Reveal className="flex flex-col gap-7 max-sm:[@media(max-height:800px)]:gap-5 lg:col-span-7">
+        <div className="relative mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center px-6 py-16 max-sm:items-start max-sm:pb-2 max-sm:pt-[calc(36px+84vw)] max-sm:[@media(min-height:721px)_and_(max-height:800px)]:pt-[calc(32px+64vw)] max-sm:[@media(max-height:720px)]:pt-[calc(24px+50vw)] lg:grid-cols-12">
+          <Reveal className="flex flex-col gap-7 max-sm:[@media(min-height:721px)_and_(max-height:800px)]:gap-5 max-sm:[@media(max-height:720px)]:gap-4 lg:col-span-7">
             <h1 className="font-display text-[52px] leading-[0.94] whitespace-nowrap min-[400px]:text-[60px] sm:text-[104px] md:text-[80px] lg:text-[min(128px,9.5vw)]">
               SMTracker 3
             </h1>
@@ -300,7 +300,7 @@ export function Landing() {
           animate={{ opacity: atTop ? 1 : 0, y: atTop ? 0 : 6 }}
           transition={reduce ? { duration: 0 } : { duration: 0.3, ease: motionTokens.easing.premium }}
           inert={!atTop}
-          className="relative mx-auto w-full max-w-[1200px] px-6 pb-8 max-sm:flex max-sm:justify-center max-sm:pb-3 max-sm:[@media(max-height:709px)]:hidden"
+          className="relative mx-auto w-full max-w-[1200px] px-6 pb-8 max-sm:flex max-sm:justify-center max-sm:pb-3 max-sm:[@media(max-height:599px)]:hidden"
         >
           <a
             href="#trackers"
