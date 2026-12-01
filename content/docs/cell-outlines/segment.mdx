@@ -40,6 +40,7 @@ To stop, click <Ui variant="outline">Stop after this field</Ui>. The field in ha
 | *Phase pipeline: bact_phase_omni, chains split (reads phase)* | The phase model with extra steps that split constrictions and chains of cells. |
 | *Sum-image pipeline: bact_fluor_omni, chains split (reads sum)* | The same for the projection. |
 | *Cellpose-SAM (generalist; downloads 1.2 GB at first use)* | The phase-contrast snapshots. A general model, not trained on bacteria in particular. Needs the [segmentation pack](/docs/install#automatic-cell-outlines). |
+| *Cellpose-SAM, chains cut (B. subtilis, 100 nm pixels)* | The same, for cells that grow in chains: Cellpose-SAM takes a chain as one cell, and this model cuts it into cells. Its sizes are in pixels, for about 100 nm per pixel; with other pixel sizes use the plain model. Check the cuts in [Edit outlines](/docs/cell-outlines/edit-outlines). |
 | *Classical, sum image (no GPU, no training)* | A fast threshold-and-shape segmenter on the projection, weaker on some data. Tune it on [Classical settings](/docs/cell-outlines/classical-settings). |
 | *your model (trained, reads …)* | A model you made on [Train a model](/docs/cell-outlines/train-a-model). It reads the images it was trained on. |
 

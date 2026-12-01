@@ -45,7 +45,7 @@ After the license, the installer offers three things, none of them ticked: a des
 <Step>
 ### Start it
 
-Start SMTracker from the installer's last page or from the Start menu. **SMTracker (with console)** in the Start menu opens the same program with a console window beside it that shows its messages. Closing that console closes SMTracker.
+Start SMTracker from the installer's last page or from the Start menu. It is called **SMTracker 3**. **SMTracker 3 (with console)** in the Start menu opens the same program with a console window beside it that shows its messages. Closing that console closes SMTracker.
 </Step>
 <Step>
 ### Check that it opened
@@ -159,7 +159,7 @@ Track every condition you want to compare with the same tracker. On the same mov
 SMTracker comes with the classical segmenter, which is fast but weaker on some data, and with **Edit outlines** to draw and correct outlines by hand. Segmenting with the Cellpose-SAM model, and training your own, need PyTorch and Cellpose. They're not part of the program, so most people never download them; SMTracker downloads them for you the first time you want them.
 
 1. In the **Cell outlines** window, click <Ui variant="outline">Get segmentation models…</Ui> on **Segment**, or **Segmentation pack** in the header.
-2. Choose *With GPU support (CUDA)* for an NVIDIA graphics card (2.5 GB to download, 4.1 GB on disk), or *CPU only* (0.2 GB and 0.7 GB). SMTracker picks the one that fits this computer and says why.
+2. Choose *With GPU support (CUDA)* for an NVIDIA graphics card (2.5 GB to download, 4.1 GB on disk; for the RTX 50 series it is *CUDA 13*, 1.9 GB and 2.9 GB, and needs NVIDIA driver 580 or newer), or *CPU only* (0.2 GB and 0.7 GB). SMTracker picks the one that fits this computer and says why.
 3. Pick a folder, then click **Download**. If the program's drive is too small, SMTracker proposes the next drive with room. Click **No** to go on without them.
 
 The files come from pytorch.org and pypi.org, and each one is checked against a fixed checksum before it's used. Cellpose-SAM's own model (1.2 GB) downloads the first time you segment with it. On a GeForce GTX 1650, Cellpose-SAM outlined a field in 1.5 s; on a laptop's processor alone, in about 3.5 minutes.

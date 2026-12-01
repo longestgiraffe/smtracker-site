@@ -3,6 +3,17 @@ title: Changelog
 description: What changed in each version of SMTracker.
 ---
 
+## SMTracker 3.0.1
+
+*Released in December 2026.* [Download](https://github.com/longestgiraffe/smtracker/releases/tag/v3.0.1)
+
+- **Fixed: a fraction of about 0 % for the slowest population, with TrackMate data.** TrackMate finds no sub-pixel position for some spots, mostly at the edge of the image, and writes whole pixels for them. A molecule that stays at such a spot makes jumps of exactly 0. SMTracker 3.0.0 counted even a few of these jumps as a population of molecules at rest, in place of the slow population. They are now left out, and the figure's note says how many ([Exact-zero jumps](/docs/analysis/sqd#exact-zero-jumps)).
+  - Affected in 3.0.0: the SQD section, Jump distances and SQD maps, for conditions tracked with TrackMate whose note says that jumps are exactly zero and form an immobile population. Two populations then read D 0 with about 0 %, and one population or a fit per spot was refused. Apparent diffusion was affected only where a whole track stayed at such a spot. Run these conditions again with 3.0.1.
+  - Not affected: tracks from u-track, and the hidden Markov model.
+- **Fixed: Cellpose-SAM stopped on RTX 50 graphics cards** with "no kernel image is available for execution on the device". The segmentation pack had no code for these cards. There is now a pack for them (CUDA 13), which SMTracker picks by itself: open *Segmentation pack*, remove the old one and download it again. Where a pack doesn't fit the card, segmenting runs on the CPU and the reason is shown.
+- **New: Cellpose-SAM with chains cut into cells.** Cellpose-SAM takes a chain of cells as one cell. The new model *Cellpose-SAM, chains cut* cuts its outlines at constrictions and cuts long ones into cells ([Which model](/docs/cell-outlines/segment#which-model)).
+- The Start menu entry is now **SMTracker 3**, so that it is not confused with SMTracker 2.0.
+
 ## SMTracker 3.0.0
 
 *Released 27 November 2026.* [Download](https://github.com/longestgiraffe/smtracker/releases/tag/v3.0.0)

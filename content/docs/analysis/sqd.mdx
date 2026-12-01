@@ -134,7 +134,7 @@ Best stops at 3 populations unless you allow 4; when it reaches that limit, the 
 
 ### Exact-zero jumps
 
-A simulation's true positions put a bound molecule's steps at exactly 0. These steps form their own population, with D 0 and a fraction equal to their share. The other populations are fitted to the moving jumps. (Where the positions sit on whole pixels, or fewer than 20 jumps move, the zeros stay ordinary jumps, and the note says why.) The number of populations you choose is the total, so 3 reads bound, intermediate and free, and 1 is refused. The bubble sits at a tick labeled **0**, and **Check the fit** gives the number of zero jumps. Forcing one D across such a condition and a measured one is flagged, because the measured condition's slowest population is then empty by construction.
+A simulation's true positions put a bound molecule's steps at exactly 0. These steps form their own population, with D 0 and a fraction equal to their share. The other populations are fitted to the moving jumps. (Where the positions sit on whole pixels, or fewer than 20 jumps move, the zeros stay ordinary jumps, and the note says why.) A jump of exactly 0 between two spots without a sub-pixel position, as TrackMate writes at the edge of an image, is left out, and the note says how many were. The number of populations you choose is the total, so 3 reads bound, intermediate and free, and 1 is refused. The bubble sits at a tick labeled **0**, and **Check the fit** gives the number of zero jumps. Forcing one D across such a condition and a measured one is flagged, because the measured condition's slowest population is then empty by construction.
 
 ## The card's tools
 
