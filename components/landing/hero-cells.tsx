@@ -205,6 +205,10 @@ function HeroCellsView({
     const light = new Float32Array(FC * FR);
     let t = 0; // seconds of movie
 
+    // the picture of the cells, tracks and molecules as the camera last saw them (see draw)
+    const base = document.createElement('canvas');
+    const bctx = base.getContext('2d')!;
+    let baseAt = -1;
     const size = () => {
       const w = canvas.clientWidth;
       px = w / COLS;
@@ -212,6 +216,12 @@ function HeroCellsView({
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(px * ROWS * dpr);
       canvas.style.height = `${px * ROWS}px`;
+      base.width = canvas.width;
+      base.height = canvas.height;
+      baseAt = -1;
+      zoomPatch.width = Math.ceil(ZOOM_PATCH * px * ZOOM * density());
+      zoomPatch.height = zoomPatch.width;
+      zoomAt = -1;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
@@ -285,39 +295,88 @@ function HeroCellsView({
       const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
       return t * t * (3 - 2 * t);
     };
-    const renderPhase = () => {
-      const poses = CELLS.map((c) => {
+    // What never changes between frames is worked out once: each camera pixel's place and its fade toward the
+    // drawing's edges, and, as tables over the distance to a cell's edge, the bright halo's falloff and the ground's
+    // fade (exponentials, the costly part of each pixel). Each frame then needs only the distance to the nearest cell.
+    const LUT_STEP = 1 / 64;
+    const LUT_MAX = 16; // beyond this far from every cell the halo and the fade have settled
+    const LUT_N = Math.ceil(LUT_MAX / LUT_STEP) + 1;
+    const outLut = new Float32Array(LUT_N);
+    const fadeLut = new Float32Array(LUT_N);
+    for (let k = 0; k < LUT_N; k++) {
+      const d = k * LUT_STEP;
+      outLut[k] = 0.78 + 0.19 * Math.exp(-d / 0.7) - 0.04 * Math.exp(-d / 3);
+      fadeLut[k] = Math.exp(-Math.max(0, d - 0.9) / 1.3);
+    }
+    const edgeFade = new Float32Array(FC * FR);
+    for (let j = 0; j < FR; j++) {
+      for (let i = 0; i < FC; i++) {
+        const x = (i + 0.5) / SUB;
+        const y = (j + 0.5) / SUB;
+        const edge = Math.min(x, y, COLS - x, ROWS - y);
+        edgeFade[j * FC + i] = Math.min(1, Math.max(0, (edge - 0.5) / 3));
+      }
+    }
+    const NC = CELLS.length;
+    const pcx = new Float64Array(NC);
+    const pcy = new Float64Array(NC);
+    const pcos = new Float64Array(NC);
+    const psin = new Float64Array(NC);
+    const reach = Float64Array.from(CELLS, (c) => c.len / 2 - c.w / 2);
+    const halfW = Float64Array.from(CELLS, (c) => c.w / 2);
+    // The cells drift so slowly (less than a camera pixel in a second) that most camera frames would draw the same
+    // image again: it is drawn anew only once a cell has moved by a tenth of a drawing unit (a third of a camera
+    // pixel), at its middle or at its ends
+    const drawnAt = CELLS.map(() => ({ cx: NaN, cy: NaN, ang: NaN }));
+    const cellsMoved = () =>
+      CELLS.some((c, n) => {
         const p = pose(c);
-        return { c, p, cos: Math.cos(p.ang), sin: Math.sin(p.ang) };
+        const was = drawnAt[n];
+        return !(
+          Math.abs(p.cx - was.cx) < 0.1 &&
+          Math.abs(p.cy - was.cy) < 0.1 &&
+          Math.abs(p.ang - was.ang) * (c.len / 2) < 0.1
+        );
       });
+    const renderPhase = () => {
+      for (let n = 0; n < NC; n++) {
+        const p = pose(CELLS[n]);
+        drawnAt[n] = p;
+        pcx[n] = p.cx;
+        pcy[n] = p.cy;
+        pcos[n] = Math.cos(p.ang);
+        psin[n] = Math.sin(p.ang);
+      }
       const data = pixels.data;
       for (let j = 0; j < FR; j++) {
+        const y = (j + 0.5) / SUB;
         for (let i = 0; i < FC; i++) {
           const x = (i + 0.5) / SUB;
-          const y = (j + 0.5) / SUB;
           let d = Infinity;
-          for (const { c, p, cos, sin } of poses) {
-            const dx = x - p.cx;
-            const dy = y - p.cy;
-            const u = dx * cos + dy * sin;
-            const v = -dx * sin + dy * cos;
-            const du = Math.max(Math.abs(u) - (c.len / 2 - c.w / 2), 0);
-            d = Math.min(d, Math.sqrt(du * du + v * v) - c.w / 2);
+          for (let n = 0; n < NC; n++) {
+            const dx = x - pcx[n];
+            const dy = y - pcy[n];
+            const u = dx * pcos[n] + dy * psin[n];
+            const v = -dx * psin[n] + dy * pcos[n];
+            const du = Math.max(Math.abs(u) - reach[n], 0);
+            const dd = Math.sqrt(du * du + v * v) - halfW[n];
+            if (dd < d) d = dd;
           }
+          const idx = j * FC + i;
           // inside: darker toward the edge, lighter through the middle; outside: the bright halo, then the ground
           const gIn = 0.34 + 0.12 * Math.min(1, -d / 3.2);
-          const gOut = 0.78 + 0.19 * Math.exp(-Math.max(d, 0) / 0.7) - 0.04 * Math.exp(-Math.max(d, 0) / 3);
+          const k = d <= 0 ? 0 : Math.min(LUT_N - 1, Math.round(d / LUT_STEP));
+          const gOut = outLut[k];
           const t = smooth(-0.3, 0.3, d);
-          const g = Math.min(1, Math.max(0, gIn * (1 - t) + gOut * t + grain[j * FC + i]));
+          const g = Math.min(1, Math.max(0, gIn * (1 - t) + gOut * t + grain[idx]));
           // only the ground fades: away from the cells, and toward the drawing's edges, so no edge shows
-          const edge = Math.min(x, y, COLS - x, ROWS - y);
-          const aGround = !fade ? 1 : Math.exp(-Math.max(0, d - 0.9) / 1.3) * Math.min(1, Math.max(0, (edge - 0.5) / 3));
+          const aGround = !fade ? 1 : fadeLut[k] * edgeFade[idx];
           const a = 1 - t + t * aGround;
-          const o = (j * FC + i) * 4;
-          const k = Math.round(g * 255);
-          data[o] = k;
-          data[o + 1] = k;
-          data[o + 2] = k;
+          const o = idx * 4;
+          const gray = Math.round(g * 255);
+          data[o] = gray;
+          data[o + 1] = gray;
+          data[o + 2] = gray;
           data[o + 3] = Math.round(a * 255);
         }
       }
@@ -361,135 +420,170 @@ function HeroCellsView({
         ctx.fill();
       }
     };
-    const phase = () => {
+    const phase = (c: CanvasRenderingContext2D = ctx) => {
       if (lcd) {
         readout();
         return;
       }
-      if (rendered !== t) renderPhase();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, 0, 0, COLS * px, ROWS * px);
-      ctx.imageSmoothingEnabled = true;
+      if (rendered !== t && cellsMoved()) renderPhase();
+      c.imageSmoothingEnabled = false;
+      c.drawImage(img, 0, 0, COLS * px, ROWS * px);
+      c.imageSmoothingEnabled = true;
       // the tracks over the image, as the app overlays them, and each molecule a small point of light
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
       for (const m of mols) {
-        ctx.strokeStyle = colors.track;
-        ctx.lineWidth = 1.25;
+        c.strokeStyle = colors.track;
+        c.lineWidth = 1.25;
         for (let k = 1; k < m.tail.length; k++) {
-          ctx.globalAlpha = (k / m.tail.length) * 0.85;
-          ctx.beginPath();
-          ctx.moveTo(m.tail[k - 1][0] * px, m.tail[k - 1][1] * px);
-          ctx.lineTo(m.tail[k][0] * px, m.tail[k][1] * px);
-          ctx.stroke();
+          c.globalAlpha = (k / m.tail.length) * 0.85;
+          c.beginPath();
+          c.moveTo(m.tail[k - 1][0] * px, m.tail[k - 1][1] * px);
+          c.lineTo(m.tail[k][0] * px, m.tail[k][1] * px);
+          c.stroke();
         }
-        ctx.globalAlpha = 1;
+        c.globalAlpha = 1;
         const [x, y] = toCamera(m);
-        const g = ctx.createRadialGradient(x * px, y * px, 0, x * px, y * px, px * 1.1);
+        const g = c.createRadialGradient(x * px, y * px, 0, x * px, y * px, px * 1.1);
         g.addColorStop(0, 'rgba(255,255,255,0.95)');
         g.addColorStop(0.35, `rgba(${colors.dot},0.55)`);
         g.addColorStop(1, `rgba(${colors.dot},0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x * px, y * px, px * 1.1, 0, Math.PI * 2);
-        ctx.fill();
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(x * px, y * px, px * 1.1, 0, Math.PI * 2);
+        c.fill();
       }
     };
 
+    // the magnified view, drawn for a patch of the field (ZOOM_PATCH drawing units square, from zoomX, zoomY) at the
+    // camera's last frame (zoomAt)
+    const ZOOM_PATCH = 16;
+    const ZOOM_EDGE = 5; // drawn again once the loupe's view comes this near the patch's edge (it sees about 3.3 out)
+    const zoomPatch = document.createElement('canvas');
+    const zctx = zoomPatch.getContext('2d')!;
+    let zoomAt = -1;
+    let zoomX = 0;
+    let zoomY = 0;
+    // the lit camera pixels under the loupe, as of the camera's last frame (litAt): their places and their tones
+    const litPx = new Int32Array(FC * FR);
+    const litTone = new Uint8Array(FC * FR);
+    let litN = 0;
+    let litAt = -1;
+    // the molecules' glow under the loupe, drawn once (for the loupe's scale) and laid under each molecule
+    const glow = document.createElement('canvas');
+    let glowFor = '';
     // the cells: in phase contrast to the eye, and under the loupe the fluorescence camera's view, where the
     // molecules are light and leave their tracks
-    const scene = (detail: boolean) => {
+    const scene = (detail: boolean, cx2: CanvasRenderingContext2D = ctx) => {
       if (!detail) {
-        phase();
+        phase(cx2);
         return;
       }
       const shape = (c: Cell) => {
         const p = pose(c);
-        ctx.save();
-        ctx.translate(p.cx * px, p.cy * px);
-        ctx.rotate(p.ang);
-        ctx.beginPath();
-        ctx.roundRect((-c.len / 2) * px, (-c.w / 2) * px, c.len * px, c.w * px, (c.w / 2) * px);
-        ctx.restore();
+        cx2.save();
+        cx2.translate(p.cx * px, p.cy * px);
+        cx2.rotate(p.ang);
+        cx2.beginPath();
+        cx2.roundRect((-c.len / 2) * px, (-c.w / 2) * px, c.len * px, c.w * px, (c.w / 2) * px);
+        cx2.restore();
       };
-      ctx.fillStyle = colors.deepFill;
+      cx2.fillStyle = colors.deepFill;
       for (const c of CELLS) {
         shape(c);
-        ctx.fill();
+        cx2.fill();
       }
 
       {
-        // a soft glow under each molecule, so the eye goes to the light first
-        for (const m of mols) {
-          const [x, y] = toCamera(m);
-          const g = ctx.createRadialGradient(x * px, y * px, 0, x * px, y * px, px * 3.2);
+        // a soft glow under each molecule, so the eye goes to the light first (one glow, drawn once, laid under each)
+        const gr = px * 3.2;
+        if (glowFor !== `${gr}|${colors.glow}`) {
+          glowFor = `${gr}|${colors.glow}`;
+          const side = Math.ceil(2 * gr * density() * ZOOM);
+          glow.width = side;
+          glow.height = side;
+          const gc = glow.getContext('2d')!;
+          const g = gc.createRadialGradient(side / 2, side / 2, 0, side / 2, side / 2, side / 2);
           g.addColorStop(0, `rgba(${colors.glow},0.42)`);
           g.addColorStop(0.45, `rgba(${colors.glow},0.16)`);
           g.addColorStop(1, `rgba(${colors.glow},0)`);
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(x * px, y * px, px * 3.2, 0, Math.PI * 2);
-          ctx.fill();
+          gc.fillStyle = g;
+          gc.fillRect(0, 0, side, side);
+        }
+        for (const m of mols) {
+          const [x, y] = toCamera(m);
+          cx2.drawImage(glow, x * px - gr, y * px - gr, 2 * gr, 2 * gr);
         }
 
-        // the camera image: each molecule spreads its light over the pixels around it. Only the pixels near a
-        // molecule are touched (lit), and only they are drawn and cleared again, not the whole image
-        const lit: number[] = [];
-        const sp = PSF * SUB; // the spot's width, in camera pixels
-        for (const m of mols) {
-          const [mx, my] = toCamera(m);
-          const x = mx * SUB;
-          const y = my * SUB;
-          const x0 = Math.floor(x);
-          const y0 = Math.floor(y);
-          const reach = Math.ceil(sp * 3);
-          for (let j = y0 - reach; j <= y0 + reach; j++) {
-            if (j < 0 || j >= FR) continue;
-            for (let i = x0 - reach; i <= x0 + reach; i++) {
-              if (i < 0 || i >= FC) continue;
-              const dx = i + 0.5 - x;
-              const dy = j + 0.5 - y;
-              const at = j * FC + i;
-              if (light[at] === 0) lit.push(at);
-              light[at] += Math.exp(-(dx * dx + dy * dy) / (2 * sp * sp));
+        // the camera image: each molecule spreads its light over the pixels around it. It changes only when the
+        // camera takes a frame (15 a second), so the lit pixels are worked out then and kept: on the screen's other
+        // frames, as the loupe glides, they are only drawn again
+        if (litAt !== t) {
+          litAt = t;
+          litN = 0;
+          const touched: number[] = [];
+          const sp = PSF * SUB; // the spot's width, in camera pixels
+          for (const m of mols) {
+            const [mx, my] = toCamera(m);
+            const x = mx * SUB;
+            const y = my * SUB;
+            const x0 = Math.floor(x);
+            const y0 = Math.floor(y);
+            const reach = Math.ceil(sp * 3);
+            for (let j = y0 - reach; j <= y0 + reach; j++) {
+              if (j < 0 || j >= FR) continue;
+              for (let i = x0 - reach; i <= x0 + reach; i++) {
+                if (i < 0 || i >= FC) continue;
+                const dx = i + 0.5 - x;
+                const dy = j + 0.5 - y;
+                const at = j * FC + i;
+                if (light[at] === 0) touched.push(at);
+                light[at] += Math.exp(-(dx * dx + dy * dy) / (2 * sp * sp));
+              }
             }
+          }
+          for (const at of touched) {
+            const v = Math.min(1, light[at] * 1.25);
+            light[at] = 0;
+            if (v < 0.1) continue;
+            litPx[litN] = at;
+            litTone[litN] = Math.round(v * 47);
+            litN++;
           }
         }
         const q = px / SUB;
-        for (const at of lit) {
-          const v = Math.min(1, light[at] * 1.25);
-          light[at] = 0;
-          if (v < 0.1) continue;
+        for (let n = 0; n < litN; n++) {
+          const at = litPx[n];
           const i = at % FC;
           const j = (at - i) / FC;
-          ctx.fillStyle = colors.lut[Math.round(v * 47)];
+          cx2.fillStyle = colors.lut[litTone[n]];
           // a hair smaller than the pixel, so neighboring lit pixels read as pixels
-          ctx.fillRect(i * q + 0.3, j * q + 0.3, q - 0.6, q - 0.6);
+          cx2.fillRect(i * q + 0.3, j * q + 0.3, q - 0.6, q - 0.6);
         }
       }
 
-      ctx.strokeStyle = colors.deepLine;
-      ctx.lineWidth = 1.5;
+      cx2.strokeStyle = colors.deepLine;
+      cx2.lineWidth = 1.5;
       for (const c of CELLS) {
         shape(c);
-        ctx.stroke();
+        cx2.stroke();
       }
 
       {
         // the tracks: short, fading toward their old end
-        ctx.strokeStyle = colors.track;
-        ctx.lineWidth = 1.75;
-        ctx.lineCap = 'round';
+        cx2.strokeStyle = colors.track;
+        cx2.lineWidth = 1.75;
+        cx2.lineCap = 'round';
         for (const m of mols) {
           for (let k = 1; k < m.tail.length; k++) {
-            ctx.globalAlpha = (k / m.tail.length) * 0.9;
-            ctx.beginPath();
-            ctx.moveTo(m.tail[k - 1][0] * px, m.tail[k - 1][1] * px);
-            ctx.lineTo(m.tail[k][0] * px, m.tail[k][1] * px);
-            ctx.stroke();
+            cx2.globalAlpha = (k / m.tail.length) * 0.9;
+            cx2.beginPath();
+            cx2.moveTo(m.tail[k - 1][0] * px, m.tail[k - 1][1] * px);
+            cx2.lineTo(m.tail[k][0] * px, m.tail[k][1] * px);
+            cx2.stroke();
           }
         }
-        ctx.globalAlpha = 1;
+        cx2.globalAlpha = 1;
       }
     };
 
@@ -497,9 +591,21 @@ function HeroCellsView({
       const W = COLS * px;
       const H = ROWS * px;
       ctx.clearRect(0, 0, W, H);
-      // to the eye: the cells in phase contrast, with the tracks overlaid
-      scene(false);
-      if (!withLoupe) return;
+      // to the eye: the cells in phase contrast, with the tracks overlaid. With a loupe, the picture changes only at
+      // the camera's 15 frames a second while the loupe glides at the screen's rate: it is drawn into a picture of
+      // its own when the camera moves on, and that picture is laid down on every frame
+      if (!withLoupe) {
+        scene(false);
+        return;
+      }
+      if (baseAt !== t) {
+        baseAt = t;
+        bctx.setTransform(1, 0, 0, 1, 0, 0);
+        bctx.clearRect(0, 0, base.width, base.height);
+        bctx.setTransform(density(), 0, 0, density(), 0, 0);
+        phase(bctx);
+      }
+      ctx.drawImage(base, 0, 0, W, H);
 
       // the loupe, a solid instrument lying just above the image: a cast shadow on the cells, a beveled
       // bezel with its engraving, and curved glass over the camera's magnified fluorescence view
@@ -520,10 +626,32 @@ function HeroCellsView({
       ctx.clip();
       ctx.fillStyle = colors.paper;
       ctx.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
-      ctx.translate(lx, ly);
-      ctx.scale(ZOOM, ZOOM);
-      ctx.translate(-loupe.fx * px, -loupe.fy * px);
-      scene(true);
+      // the magnified view changes only at the camera's frames: it is drawn then, for a patch of the field around
+      // where the loupe looks, and as the loupe glides that patch is only slid under the glass (drawn again early
+      // if the loupe's view nears the patch's edge)
+      if (
+        zoomAt !== t ||
+        loupe.fx < zoomX + ZOOM_EDGE ||
+        loupe.fx > zoomX + ZOOM_PATCH - ZOOM_EDGE ||
+        loupe.fy < zoomY + ZOOM_EDGE ||
+        loupe.fy > zoomY + ZOOM_PATCH - ZOOM_EDGE
+      ) {
+        zoomAt = t;
+        zoomX = loupe.fx - ZOOM_PATCH / 2;
+        zoomY = loupe.fy - ZOOM_PATCH / 2;
+        const k = density() * ZOOM;
+        zctx.setTransform(1, 0, 0, 1, 0, 0);
+        zctx.clearRect(0, 0, zoomPatch.width, zoomPatch.height);
+        zctx.setTransform(k, 0, 0, k, -zoomX * px * k, -zoomY * px * k);
+        scene(true, zctx);
+      }
+      ctx.drawImage(
+        zoomPatch,
+        lx + (zoomX - loupe.fx) * px * ZOOM,
+        ly + (zoomY - loupe.fy) * px * ZOOM,
+        ZOOM_PATCH * px * ZOOM,
+        ZOOM_PATCH * px * ZOOM,
+      );
       ctx.restore();
       ctx.drawImage(loupeOver, lx - r - m, ly - r - m, 2 * (r + m), 2 * (r + m));
     };
@@ -661,10 +789,15 @@ function HeroCellsView({
     ro.observe(canvas);
     const mo = new MutationObserver(() => {
       colors = palette(canvasRef.current);
+      baseAt = -1;
+      zoomAt = -1;
       buildLoupe();
       draw();
     });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
 
     if (reduce) {
       return () => {

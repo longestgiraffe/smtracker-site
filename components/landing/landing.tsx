@@ -73,26 +73,20 @@ function Reveal({
   className?: string;
   children: ReactNode;
 }) {
-  const reduce = useReducedMotion();
+  // a CSS transition (.sm-reveal in app/global.css), started once as it comes into view: the browser runs it on its
+  // own, without JavaScript on each frame
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useInView(ref, { once: true, amount: REVEAL.amount });
   const picture = kind === 'picture';
   return (
-    <m.div
-      initial={{ opacity: 0, y: picture ? 0 : REVEAL.text.rise, scale: picture ? REVEAL.picture.from : 1 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: REVEAL.amount }}
-      transition={
-        reduce
-          ? { duration: 0 }
-          : {
-              duration: picture ? REVEAL.picture.duration : REVEAL.text.duration,
-              delay: delay + (picture ? REVEAL.picture.after : 0),
-              ease: motionTokens.easing.premium,
-            }
-      }
-      className={className}
+    <div
+      ref={ref}
+      data-shown={shown ? '' : undefined}
+      className={`sm-reveal ${picture ? 'sm-reveal-picture' : ''} ${className}`}
+      style={{ '--reveal-delay': `${delay + (picture ? REVEAL.picture.after : 0)}s` } as CSSProperties}
     >
       {children}
-    </m.div>
+    </div>
   );
 }
 
