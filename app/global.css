@@ -786,10 +786,15 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
 /* the printed names: smaller and lighter than the keys, so the keys are read first (as Braun's legends are), and no
    smaller than 10 px, so they stay legible on standard-resolution lab monitors too */
 .sm-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+/* the text drawn on the instruments' screens (their legends and figure labels), in each screen's own units: about
+   11 px on a laptop, where the three sit side by side, and a little more on a phone, one to a row */
+.ink-lcd svg text {
+  font-size: 7.4px;
 }
 .sm-key:disabled {
   color: #a3a29c;
