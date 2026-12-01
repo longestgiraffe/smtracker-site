@@ -27,7 +27,8 @@ const LOUPE_R = 8.6; // the loupe's outer radius (its bezel included), in drawin
 const ZOOM = 2.2; // how much it magnifies
 const DWELL = 4.5; // seconds the loupe follows one molecule before moving to another
 /** engraved on the bezel, as on a real loupe: what it shows, and how much it magnifies */
-const ENGRAVING = 'FLUORESCENCE · 2.2×';
+const ENGRAVING = 'FLUORESZENZ · 2,2×'; // in German, as the lab's name and old German optics are (a decimal comma)
+const MAKER = 'AG GRAUMANN'; // the lab that makes SMTracker, engraved along the loupe's top
 const LOUPE_MARGIN = 0.6; // room around the loupe's prepared pictures for its shadow, in loupe radii
 /** the canvases' pixels per CSS pixel: the screen's, at most 2 (a phone's 3 costs more than twice the pixels and
  * looks the same at this size) */
@@ -606,27 +607,36 @@ function HeroCellsView({
       o.arc(lx, ly, glass - 0.5, Math.PI * 0.1, Math.PI * 0.6);
       o.stroke();
 
-      // the engraving, along the bottom of the bezel, read left to right
+      // the engravings on the bezel
       const size = Math.max(6.5, bezel * 0.5);
       o.font = `600 ${size}px ${colors.mono}`;
       o.fillStyle = 'rgba(255,255,255,0.62)';
       o.textAlign = 'center';
       o.textBaseline = 'middle';
       const ring = r - bezel / 2;
-      const chars = [...ENGRAVING];
-      const widths = chars.map((ch) => o.measureText(ch).width + size * 0.14);
-      const span = widths.reduce((a, b) => a + b, 0) / ring;
-      let a = Math.PI / 2 + span / 2;
-      chars.forEach((ch, k) => {
-        const step = widths[k] / ring;
-        const at = a - step / 2;
-        o.save();
-        o.translate(lx + Math.cos(at) * ring, ly + Math.sin(at) * ring);
-        o.rotate(at - Math.PI / 2);
-        o.fillText(ch, 0, 0);
-        o.restore();
-        a -= step;
-      });
+      // a line of text around the rim, centered on the top or the bottom, read left to right with its letters
+      // upright (along the top their feet face the glass, along the bottom their heads do)
+      const engrave = (text: string, top: boolean, scale = 1) => {
+        const fs = size * scale;
+        o.font = `600 ${fs}px ${colors.mono}`;
+        const chars = [...text];
+        const widths = chars.map((ch) => o.measureText(ch).width + fs * 0.14);
+        const span = widths.reduce((a, b) => a + b, 0) / ring;
+        let a = top ? -Math.PI / 2 - span / 2 : Math.PI / 2 + span / 2;
+        chars.forEach((ch, k) => {
+          const step = widths[k] / ring;
+          const at = top ? a + step / 2 : a - step / 2;
+          o.save();
+          o.translate(lx + Math.cos(at) * ring, ly + Math.sin(at) * ring);
+          o.rotate(top ? at + Math.PI / 2 : at - Math.PI / 2);
+          o.fillText(ch, 0, 0);
+          o.restore();
+          a = top ? a + step : a - step;
+        });
+      };
+      // the maker's name along the top, a size larger, as a lens carries it, and what it shows along the bottom
+      engrave(MAKER, true, 1.15);
+      engrave(ENGRAVING, false);
     };
 
     size();
