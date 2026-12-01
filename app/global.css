@@ -788,14 +788,6 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   opacity: 0.55;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
 }
-.sm-readout {
-  color: #ff9b70;
-  background: #262624;
-  box-shadow:
-    inset 0 1px 3px rgb(0 0 0 / 0.7),
-    0 0 0 1px rgb(0 0 0 / 0.1),
-    0 1px 0 1px rgb(255 255 255 / 0.5);
-}
 
 /* On the landing page the stamps' molecules glow, as in the docs. Their drawings are small (a unit is a few screen
    pixels), so they take the fine glow. The hero's cells are a canvas and draw their own

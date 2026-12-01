@@ -11,7 +11,7 @@ import { FlipButton } from '@/components/landing/polaroid-back';
 // a real recording of SMTracker 3's outline editing (macOS): the tool row, the image and the status line, cut from
 // one screen recording and stacked; its first frame. The video itself is public/media/cell-outlines.mp4.
 import outlinesPoster from '@/components/landing/assets/cell-outlines-poster.jpg';
-import { ANALYSES as CHART_NAMES, AnalysisDemo, OUTLINE_OPS, OutlinesDemo } from '@/components/landing/pipeline';
+import { ANALYSES as CHART_NAMES, AnalysisDemo, OUTLINE_OPS, OutlinesDemo, ScreenLegend } from '@/components/landing/pipeline';
 import { KeyIcon } from '@/components/landing/key-icons';
 import { HeroCells, type Field } from '@/components/landing/hero-cells';
 import { ANALYSES, PrintBackPicture, PrintPicture, StackControls } from '@/components/landing/analysis-prints';
@@ -446,10 +446,11 @@ const TRACKING_FIELD: Field = {
   rows: 44,
   sub: 2,
   drift: 0.4,
+  // two cells below, one above to the right: the top-left corner stays clear for the screen's legend
   cells: [
-    { cx: 19.3, cy: 13.1, len: 29.2, w: 8.6, ang: -0.2, phase: 0, pace: 1 },
-    { cx: 49.9, cy: 12.1, len: 27.1, w: 8.4, ang: 0.24, phase: 2.1, pace: 0.83 },
-    { cx: 37.1, cy: 30.6, len: 30.6, w: 8.6, ang: -0.06, phase: 4.2, pace: 1.17 },
+    { cx: 19.3, cy: 31.4, len: 29.2, w: 8.6, ang: 0.2, phase: 0, pace: 1 },
+    { cx: 50.4, cy: 31.9, len: 27.1, w: 8.4, ang: -0.24, phase: 2.1, pace: 0.83 },
+    { cx: 48.2, cy: 13.6, len: 30.6, w: 8.6, ang: 0.06, phase: 4.2, pace: 1.17 },
   ],
 };
 
@@ -572,7 +573,13 @@ function OverviewCardsView({ playing }: { playing: boolean }) {
         line={OVERVIEW[0].line}
         palette="ink-lcd"
         keysLabel="Movie playback"
-        screen={<HeroCells paused={!playing || paused} speed={speed} rewind={rewind} field={TRACKING_FIELD} loupe={false} fade={false} lcd />}
+        screen={
+          <>
+            <HeroCells paused={!playing || paused} speed={speed} rewind={rewind} field={TRACKING_FIELD} loupe={false} fade={false} lcd />
+            {/* the movie's state and speed, read on the screen as the analyses read their results */}
+            <ScreenLegend first={paused ? 'Paused' : `Playing · ${speed}×`} second="3 cells · 6 tracks" />
+          </>
+        }
         keys={
           <>
             {/* the transport keys, joined in one strip as on a cassette player */}
@@ -590,16 +597,6 @@ function OverviewCardsView({ playing }: { playing: boolean }) {
                 Faster
               </Key>
             </div>
-            <span className="sm-key flex min-w-0 flex-1 flex-col items-center gap-[0.45em] pt-[0.15em] pb-[0.1em]">
-              <span aria-hidden="true" className="sm-light invisible" />
-              {/* as tall as a key's cap (both sized in the row's own em), so the names below line up */}
-              <span className="sm-readout flex h-[1.9em] w-[min(80%,3.6em)] items-center justify-center rounded-[0.4em]">
-                <span aria-live="polite" className="font-card text-[clamp(9px,3.1cqw,11px)]">
-                  {speed}×
-                </span>
-              </span>
-              <span aria-hidden="true" className="sm-label">Speed</span>
-            </span>
           </>
         }
       />

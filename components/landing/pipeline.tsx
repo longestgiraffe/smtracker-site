@@ -178,7 +178,15 @@ function Cursor({ x, y, click, show }: { x: MotionValue<number>; y: MotionValue<
   return (
     <motion.g style={{ x, y, opacity: show }}>
       <motion.circle r={ringR} fill="none" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: ringO }} />
-      <path d="M0 0 L0 13 L3.6 9.8 L6.2 15 L8.4 14 L5.9 8.9 L10.5 8.6 Z" fill="var(--color-fd-foreground)" stroke="var(--color-fd-background)" strokeWidth="1" strokeLinejoin="round" />
+      {/* the pointer, at about two thirds of a desktop pointer's size against the screen, so it sits with the handles */}
+      <path
+        d="M0 0 L0 13 L3.6 9.8 L6.2 15 L8.4 14 L5.9 8.9 L10.5 8.6 Z"
+        transform="scale(0.66)"
+        fill="var(--color-fd-foreground)"
+        stroke="var(--color-fd-background)"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
     </motion.g>
   );
 }
@@ -311,6 +319,21 @@ function BendEdit({ t }: { t: MotionValue<number> }) {
 
 const EDITS = { draw: DrawEdit, split: SplitEdit, merge: MergeEdit, bend: BendEdit };
 
+/** what each edit did, for the screen's legend, and when in its loop it is done (the legend's line fades in then) */
+const EDIT_RESULT: Record<OutlineOp, { text: string; done: number }> = {
+  draw: { text: 'Cell 1 drawn', done: 0.62 },
+  split: { text: 'Cell 2 split in two', done: 0.55 },
+  merge: { text: 'Cells 3 and 4 merged', done: 0.62 },
+  bend: { text: 'Cell 5 bent', done: 0.76 },
+};
+
+/** the Cell outlines screen's legend: the tool at work, and what it did once it has done it */
+function OutlineLegend({ op, name, t, playing }: { op: OutlineOp; name: string; t: MotionValue<number>; playing: boolean }) {
+  const { text, done } = EDIT_RESULT[op];
+  const shown = useTransform(t, [done, done + 0.06], [0, 1], clamp);
+  return <ScreenLegend first={`${name} tool`} second={text} secondOpacity={playing ? shown : undefined} />;
+}
+
 /** One outline edit, looping while `playing` (offset staggers it against its neighbors). */
 function OutlineEditView({ op, playing, offset = 0 }: { op: OutlineOp; playing: boolean; offset?: number }) {
   const t = useLoop(3.4, playing, offset);
@@ -370,6 +393,7 @@ function OutlinesDemoView({
           <Edit key={cur.op} t={t} />
         </g>
       </svg>
+      <OutlineLegend key={cur.op} op={cur.op} name={cur.name} t={t} playing={playing} />
       {label ? (
         <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-(--ill-ink)">{cur.name}</span>
       ) : null}
@@ -393,6 +417,30 @@ const H = 125;
 const INK = 'var(--ill-line)';
 const BRIGHT = 'var(--ill-track)';
 const MONO = { fontFamily: 'var(--font-geist-mono), ui-monospace, monospace' } as const;
+
+/**
+ * A screen's legend, as the analyses print theirs: two short lines of mono type in the top-left corner, the first in
+ * the bright ink, the second in the plain one, laid over whatever the screen shows (the same placement and size on
+ * every instrument). `second` may fade in on its own (`secondOpacity`). Plain text: it changes only when its words do.
+ */
+export function ScreenLegend({ first, second, secondOpacity }: { first: string; second?: string; secondOpacity?: MotionValue<number> }) {
+  return (
+    <div role="status" className="pointer-events-none absolute inset-[4%]">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="size-full overflow-visible">
+        <g style={MONO} fontSize="6.4">
+          <text x="12" y="16" fill={BRIGHT}>
+            {first}
+          </text>
+          {second ? (
+            <motion.text x="12" y="25" fill={INK} style={secondOpacity ? { opacity: secondOpacity } : undefined}>
+              {second}
+            </motion.text>
+          ) : null}
+        </g>
+      </svg>
+    </div>
+  );
+}
 
 // coordinates computed from sin and exp are rounded to two decimals: the server and the browser may differ in the
 // last digits of these functions, and React would then find the drawing it hydrates different from the server's
