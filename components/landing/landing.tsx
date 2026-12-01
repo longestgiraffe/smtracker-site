@@ -8,10 +8,12 @@
 // visitor starts (turning a print over, leafing through the analyses) and the pictures' own life (the
 // recordings and demos play while in view, the stamps float). Under reduced motion everything is simply there.
 
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { domAnimation, LazyMotion, useInView, useReducedMotion } from 'motion/react';
+import * as m from 'motion/react-m';
 import { BookOpen, ChartColumn, FileJson, Package, Route } from 'lucide-react';
 import { motionTokens } from '@/lib/motion-tokens';
 import { links } from '@/lib/shared';
@@ -20,8 +22,17 @@ import { AppleMark, DownloadButtons, useInstallerLinks, usePlatform, WindowsMark
 import { HeroCells } from '@/components/landing/hero-cells';
 import { CARD_H, CARD_LAYOUT, CARD_W, SOURCES } from '@/components/landing/source-cards';
 import { StampFace } from '@/components/landing/stamp';
-import { AnalysisStack, OverviewCards, Polaroid, Recording } from '@/components/landing/chapter-analysis';
-import { GeneratorBack, OutlinesBack, TrackingBack } from '@/components/landing/polaroid-back';
+// Everything below "Tracks from any tracker" (the instruments, the prints, the recording and their backs) is code the
+// title page does not need: it is loaded separately, just after the page has come up, so the first load is lighter
+// and the phone has less to run before the title is ready. Drawn in the browser only (these are pictures and demos;
+// the sections' words stay in the page's HTML).
+const OverviewCards = dynamic(() => import('@/components/landing/chapter-analysis').then((m) => m.OverviewCards), { ssr: false });
+const AnalysisStack = dynamic(() => import('@/components/landing/chapter-analysis').then((m) => m.AnalysisStack), { ssr: false });
+const Polaroid = dynamic(() => import('@/components/landing/chapter-analysis').then((m) => m.Polaroid), { ssr: false });
+const Recording = dynamic(() => import('@/components/landing/chapter-analysis').then((m) => m.Recording), { ssr: false });
+const TrackingBack = dynamic(() => import('@/components/landing/polaroid-back').then((m) => m.TrackingBack), { ssr: false });
+const OutlinesBack = dynamic(() => import('@/components/landing/polaroid-back').then((m) => m.OutlinesBack), { ssr: false });
+const GeneratorBack = dynamic(() => import('@/components/landing/polaroid-back').then((m) => m.GeneratorBack), { ssr: false });
 import { ANALYSES } from '@/components/landing/analysis-prints';
 // the recording's first frame, shown before it plays and instead of it under reduced motion
 import outlinesPoster from '@/components/landing/assets/cell-outlines-poster.jpg';
@@ -65,7 +76,7 @@ function Reveal({
   const reduce = useReducedMotion();
   const picture = kind === 'picture';
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: picture ? 0 : REVEAL.text.rise, scale: picture ? REVEAL.picture.from : 1 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: REVEAL.amount }}
@@ -81,7 +92,7 @@ function Reveal({
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -200,7 +211,8 @@ export function Landing() {
   }, [analysisShown, reduce, held]);
 
   return (
-    <>
+    // Motion's lighter form: only the animation features this page uses, not the whole library, in its first load
+    <LazyMotion features={domAnimation} strict>
       {/* the masthead, fixed over the whole page, so the docs, the source and the download are always one click
           away. The landing page is always light (components/providers.tsx), so it has no theme switch. */}
       <nav aria-label="Main" className="fixed inset-x-0 top-0 z-40 h-[65px] border-b border-fd-border bg-fd-background">
@@ -305,7 +317,7 @@ export function Landing() {
             page scrolls and back in at the top (and, faded, it is out of the tab order). It says "Swipe" where the
             main input is a finger and "Scroll" where it is a mouse or trackpad (app/global.css, .sm-say-swipe), told
             by CSS from the first paint. On phones it sits centered under the links, closing the first screen. */}
-        <motion.div
+        <m.div
           initial={false}
           animate={{ opacity: atTop ? 1 : 0, y: atTop ? 0 : 6 }}
           transition={reduce ? { duration: 0 } : { duration: 0.3, ease: motionTokens.easing.premium }}
@@ -333,7 +345,7 @@ export function Landing() {
               <path d="M12 5v14M6 13l6 6 6-6" />
             </svg>
           </a>
-        </motion.div>
+        </m.div>
       </section>
 
       {/* ---------- Tracks from any tracker: every tracker's tracks ---------- */}
@@ -561,6 +573,6 @@ export function Landing() {
           </Polaroid>
         }
       />
-    </>
+    </LazyMotion>
   );
 }

@@ -817,13 +817,14 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   --print-ink: color-mix(in srgb, var(--stamp-ink) 82%, #1a1a1a);
   --print-ink-soft: color-mix(in srgb, var(--stamp-ink) 70%, #6b6b6b);
 }
-/* the stamp's block of ink, its edge softened by the sm-ink-edge filter (components/illustration-filters.tsx) */
+/* the stamp's block of ink, its edge softened as ink spreads into paper */
 .sm-ink-block {
   /* the field engraved in fine parallel lines, a shade paler than the ink, sized to the stamp */
   background:
     repeating-linear-gradient(60deg, var(--ill-grid) 0 1.1cqw, transparent 1.1cqw 3.6cqw),
     var(--stamp-ink);
-  filter: url(#sm-ink-edge);
+  /* the soft edge, printed once into an image (scripts/bake-stamps.mjs) rather than worked out by a filter */
+  mask: url('./ink-edge.png') 0 0 / 100% 100% no-repeat;
 }
 .ill-stamp {
   --ill-ground: var(--stamp-ink);

@@ -53,16 +53,6 @@ export function IllustrationFilters() {
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        {/* printed ink: the tracker stamps' block of ink (components/landing/stamp.tsx) spreads a little into the
-            paper, so its outline wanders by a fraction of a pixel instead of running dead straight; and it never
-            quite covers the paper, so pinpoint specks of it show through (a pixel or so each, not a haze) */}
-        <filter id="sm-ink-edge" x="-4%" y="-4%" width="108%" height="108%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="5" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.2" xChannelSelector="R" yChannelSelector="G" result="edge" />
-          <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1" seed="9" result="fine" />
-          <feColorMatrix in="fine" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -14 11.2" result="cover" />
-          <feComposite in="edge" in2="cover" operator="in" />
-        </filter>
       </defs>
     </svg>
   );

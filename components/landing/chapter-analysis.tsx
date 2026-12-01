@@ -5,7 +5,8 @@
 // the three cards of "From start to finish" (OverviewCards), each with a live demo from pipeline.tsx.
 
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { motion, useMotionValue, useSpring, type Transition } from 'motion/react';
+import { useMotionValue, useSpring, type Transition } from 'motion/react';
+import * as m from 'motion/react-m';
 import { motionTokens } from '@/lib/motion-tokens';
 import { FlipButton } from '@/components/landing/polaroid-back';
 // a real recording of SMTracker 3's outline editing (macOS): the tool row, the image and the status line, cut from
@@ -94,6 +95,7 @@ export function Polaroid({
   tilt = -2,
   landscape = false,
   backLabel = 'Also in the app',
+  backBuilt = true,
   width,
   place = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
 }: {
@@ -116,6 +118,9 @@ export function Polaroid({
   width?: string;
   /** where it sits: centered over its box (the analysis stack), or `relative` in the page's flow */
   place?: string;
+  /** whether its back is built: a print that cannot be turned over now (one under the top of the stack) leaves it
+   *  out, so the browser does not keep a hidden 3D side for it; its front, flip button included, is unchanged */
+  backBuilt?: boolean;
 }) {
   const rx = useMotionValue(0);
   const ry = useMotionValue(0);
@@ -165,26 +170,39 @@ export function Polaroid({
     >
       {/* the settle: it arrives 4° more tilted and a little larger, then eases onto the page as its shadow
           tightens. Leaving, it lifts back the same way while the panel zooms out, ready to land again. */}
-      <motion.div
+      <m.div
         initial={false}
         animate={landed ? { rotate: 0, scale: 1 } : { rotate: tilt * 2, scale: 1.04 }}
         transition={settle}
         className="[transform-style:preserve-3d]"
       >
-        <motion.div style={{ rotateX, rotateY, rotateZ: tilt }} className="[transform-style:preserve-3d]">
-          <motion.div
+        <m.div style={{ rotateX, rotateY, rotateZ: tilt }} className="[transform-style:preserve-3d]">
+          <m.div
             initial={false}
             animate={{ rotateY: shown ? 180 : 0 }}
             transition={reduce ? { duration: 0 } : FLIP}
             className="relative [transform-style:preserve-3d]"
           >
-            <motion.figure
-              inert={shown}
-              initial={false}
-              animate={{ boxShadow: landed ? RESTING : LIFTED }}
-              transition={settle}
-              className="m-0 rounded-[4px] bg-(--print-paper) p-[5%] pb-0 [backface-visibility:hidden]"
-            >
+            <figure inert={shown} className="relative m-0 rounded-[4px] bg-(--print-paper) p-[5%] pb-0 [backface-visibility:hidden]">
+              {/* its shadow on the page: the resting one and the lifted one, each drawn once, crossfading as it settles
+                  (fading is cheap; changing a four-layer shadow on every frame of the settle was not). A shadow falls
+                  only outside its box, so these empty layers the print's size show just the shadow around it. */}
+              <m.span
+                aria-hidden="true"
+                initial={false}
+                animate={{ opacity: landed ? 1 : 0 }}
+                transition={settle}
+                style={{ boxShadow: RESTING }}
+                className="pointer-events-none absolute inset-0 rounded-[4px]"
+              />
+              <m.span
+                aria-hidden="true"
+                initial={false}
+                animate={{ opacity: landed ? 0 : 1 }}
+                transition={settle}
+                style={{ boxShadow: LIFTED }}
+                className="pointer-events-none absolute inset-0 rounded-[4px]"
+              />
               <div className="overflow-hidden rounded-[2px] ring-1 ring-black/10">{children}</div>
               {back != null ? (
                 <figcaption className="@container flex items-center justify-between gap-3 py-[3.2%] font-card text-(--print-ink-soft)">
@@ -198,9 +216,9 @@ export function Polaroid({
                   {caption}
                 </figcaption>
               )}
-            </motion.figure>
-            {back != null ? (
-              <motion.div
+            </figure>
+            {back != null && backBuilt ? (
+              <m.div
                 inert={!shown}
                 initial={false}
                 animate={{ opacity: shown ? 1 : 0 }}
@@ -215,11 +233,11 @@ export function Polaroid({
                     Flip back
                   </FlipButton>
                 </div>
-              </motion.div>
+              </m.div>
             ) : null}
-          </motion.div>
-        </motion.div>
-      </motion.div>
+          </m.div>
+        </m.div>
+      </m.div>
     </div>
   );
 }
@@ -372,7 +390,7 @@ export function AnalysisStack({
           // its layer: the moving print stays over the pile (next) or behind it (previous) until it is unseen
           const z = moving && !shown.turned ? (shown.way === 1 ? n + 1 : 0) : n - depth;
           return (
-            <motion.div
+            <m.div
               key={a.label}
               inert={depth !== 0}
               initial={false}
@@ -407,10 +425,12 @@ export function AnalysisStack({
                 backLabel={a.backLabel}
                 flipped={depth === 0 && flipped}
                 onFlip={onFlip}
+                // only the top print can be turned over (and one leaving the top keeps its back while it moves)
+                backBuilt={depth === 0 || moving}
               >
                 <PrintPicture src={a.front} alt={a.frontAlt} />
               </Polaroid>
-            </motion.div>
+            </m.div>
           );
         })}
       </div>

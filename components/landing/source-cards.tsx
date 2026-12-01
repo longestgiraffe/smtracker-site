@@ -152,7 +152,16 @@ const cloud: Pt[] = [
 );
 const cloudTrack = walk(79, 6, [16, 18], 2.4);
 
-export function Picture({ kind, i }: { kind: Kind; i: number }) {
+/**
+ * A stamp's picture. `baked`: the same picture, printed once into an image (scripts/bake-stamps.mjs), drawn in place
+ * of the live drawing, whose print filters a phone would otherwise have to work out when the stamps first appear.
+ */
+export function Picture({ kind, i, baked }: { kind: Kind; i: number; baked?: string }) {
+  if (baked) {
+    // (an image, fitted as the live drawing is; loaded only as the stamps come near the screen)
+    // eslint-disable-next-line @next/next/no-img-element -- a fixed small print, sized by its stamp; no resizing needed
+    return <img src={baked} alt="" loading="lazy" decoding="async" className="block size-full object-contain" />;
+  }
   const last = (pts: Pt[]) => pts[pts.length - 1];
   const shade = `sm-shade-${i}`;
   let body: ReactNode = null;

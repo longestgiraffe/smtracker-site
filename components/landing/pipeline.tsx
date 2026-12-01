@@ -7,7 +7,8 @@
 // which is also what reduced motion gets.
 
 import { memo, useEffect, useState, type CSSProperties } from 'react';
-import { animate, easeInOut, easeOut, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
+import { animate, easeInOut, easeOut, useMotionValue, useTransform, type MotionValue } from 'motion/react';
+import * as m from 'motion/react-m';
 import { FIELD, cells, dHistogram, jumpHistogram, msdCurves, tracks } from '@/lib/sample-tracks';
 import type { PhaseShape } from '@/components/landing/phase-image';
 
@@ -51,9 +52,9 @@ function PlayTrack({ tr, t }: { tr: (typeof tracks)[number]; t: MotionValue<numb
   const cy = useTransform(shown, (v) => tr.pts[Math.round(v * n)][1]);
   return (
     <g>
-      <motion.path d={tr.d} fill="none" stroke="var(--ill-track)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" style={{ pathLength: shown }} />
-      <motion.circle cx={cx} cy={cy} r="7" fill="var(--ill-grid)" />
-      <motion.circle cx={cx} cy={cy} r="3.5" fill="var(--ill-track)" />
+      <m.path d={tr.d} fill="none" stroke="var(--ill-track)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" style={{ pathLength: shown }} />
+      <m.circle cx={cx} cy={cy} r="7" fill="var(--ill-grid)" />
+      <m.circle cx={cx} cy={cy} r="3.5" fill="var(--ill-track)" />
     </g>
   );
 }
@@ -89,7 +90,7 @@ function PlaybackDemoView({ playing, scrubber = false }: { playing: boolean; scr
             <path d="M1 0.5 9 5 1 9.5Z" />
           </svg>
           <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-(--ill-fill)">
-            <motion.div style={{ width: head }} className="absolute inset-y-0 left-0 rounded-full bg-(--ill-track)" />
+            <m.div style={{ width: head }} className="absolute inset-y-0 left-0 rounded-full bg-(--ill-track)" />
           </div>
         </div>
       ) : null}
@@ -176,8 +177,8 @@ function Cursor({ x, y, click, show }: { x: MotionValue<number>; y: MotionValue<
   const ringR = useTransform(click, [0, 1], [2, 9], appear);
   const ringO = useTransform(click, [0, 0.2, 1], [0, 0.9, 0], appear);
   return (
-    <motion.g style={{ x, y, opacity: show }}>
-      <motion.circle r={ringR} fill="none" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: ringO }} />
+    <m.g style={{ x, y, opacity: show }}>
+      <m.circle r={ringR} fill="none" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: ringO }} />
       {/* the pointer, at about two thirds of a desktop pointer's size against the screen, so it sits with the handles */}
       <path
         d="M0 0 L0 13 L3.6 9.8 L6.2 15 L8.4 14 L5.9 8.9 L10.5 8.6 Z"
@@ -187,7 +188,7 @@ function Cursor({ x, y, click, show }: { x: MotionValue<number>; y: MotionValue<
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
-    </motion.g>
+    </m.g>
   );
 }
 
@@ -207,7 +208,7 @@ function usePath(t: MotionValue<number>, stops: [number, number, number][]) {
 }
 
 function Handle({ x, y, on }: { x: number; y: number; on: MotionValue<number> }) {
-  return <motion.rect x={x - 3.5} y={y - 3.5} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: on }} />;
+  return <m.rect x={x - 3.5} y={y - 3.5} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: on }} />;
 }
 
 function DrawEdit({ t }: { t: MotionValue<number> }) {
@@ -221,7 +222,7 @@ function DrawEdit({ t }: { t: MotionValue<number> }) {
   return (
     <>
       <Cells shapes={SHAPES.draw} />
-      <motion.rect x="22" y="37" height="36" rx="18" {...OUT} style={{ width, opacity: drawn }} />
+      <m.rect x="22" y="37" height="36" rx="18" {...OUT} style={{ width, opacity: drawn }} />
       <Handle x={40} y={55} on={drawn} />
       <Handle x={160} y={55} on={end} />
       <Cursor {...c} click={click} />
@@ -242,12 +243,12 @@ function SplitEdit({ t }: { t: MotionValue<number> }) {
   return (
     <>
       <Cells shapes={SHAPES.split} />
-      <motion.rect x="27" y="34" width="146" height="42" rx="21" {...OUT} style={{ opacity: one }} />
-      <motion.path d="M100 28 V82" {...OUT} strokeLinecap="round" style={{ pathLength: cut, opacity: cutOn }} />
-      <motion.g style={{ opacity: two }}>
+      <m.rect x="27" y="34" width="146" height="42" rx="21" {...OUT} style={{ opacity: one }} />
+      <m.path d="M100 28 V82" {...OUT} strokeLinecap="round" style={{ pathLength: cut, opacity: cutOn }} />
+      <m.g style={{ opacity: two }}>
         <rect x="27" y="34" width="72" height="42" rx="21" {...OUT} />
         <rect x="101" y="34" width="72" height="42" rx="21" {...OUT} />
-      </motion.g>
+      </m.g>
       <Cursor {...c} click={click} />
     </>
   );
@@ -266,13 +267,13 @@ function MergeEdit({ t }: { t: MotionValue<number> }) {
   return (
     <>
       <Cells shapes={SHAPES.merge} />
-      <motion.g style={{ opacity: two }}>
+      <m.g style={{ opacity: two }}>
         <rect x="19" y="34" width="80" height="42" rx="21" {...OUT} strokeDasharray="5 4" />
         <rect x="101" y="34" width="80" height="42" rx="21" {...OUT} strokeDasharray="5 4" />
-        <motion.rect x="19" y="34" width="80" height="42" rx="21" fill="var(--ill-spot)" style={{ opacity: litA }} />
-        <motion.rect x="101" y="34" width="80" height="42" rx="21" fill="var(--ill-spot)" style={{ opacity: litB }} />
-      </motion.g>
-      <motion.rect x="19" y="34" width="162" height="42" rx="21" {...OUT} style={{ opacity: one }} />
+        <m.rect x="19" y="34" width="80" height="42" rx="21" fill="var(--ill-spot)" style={{ opacity: litA }} />
+        <m.rect x="101" y="34" width="80" height="42" rx="21" fill="var(--ill-spot)" style={{ opacity: litB }} />
+      </m.g>
+      <m.rect x="19" y="34" width="162" height="42" rx="21" {...OUT} style={{ opacity: one }} />
       <Cursor {...c} click={click} />
     </>
   );
@@ -308,10 +309,10 @@ function BendEdit({ t }: { t: MotionValue<number> }) {
   return (
     <>
       <Cells shapes={SHAPES.bend} />
-      <motion.path d={d} {...OUT} strokeLinejoin="round" />
+      <m.path d={d} {...OUT} strokeLinejoin="round" />
       {/* the two edge handles, riding on the edges they move */}
-      <motion.rect x="96.5" y={topY} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: handleOn }} />
-      <motion.rect x="96.5" y={botY} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: handleOn }} />
+      <m.rect x="96.5" y={topY} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: handleOn }} />
+      <m.rect x="96.5" y={botY} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: handleOn }} />
       <Cursor {...c} click={click} />
     </>
   );
@@ -432,9 +433,9 @@ export function ScreenLegend({ first, second, secondOpacity }: { first: string; 
             {first}
           </text>
           {second ? (
-            <motion.text x="12" y="25" fill={INK} style={secondOpacity ? { opacity: secondOpacity } : undefined}>
+            <m.text x="12" y="25" fill={INK} style={secondOpacity ? { opacity: secondOpacity } : undefined}>
               {second}
-            </motion.text>
+            </m.text>
           ) : null}
         </g>
       </svg>
@@ -495,7 +496,7 @@ function Sqd() {
       ))}
       {/* then the three populations, and their sum */}
       {SQD_POPS.map((p, i) => (
-        <motion.path
+        <m.path
           key={p.d}
           d={curve((r) => p.f * pop(r, p.d))}
           fill="none"
@@ -506,7 +507,7 @@ function Sqd() {
           transition={{ delay: 1.15 + i * 0.18, duration: 0.7 }}
         />
       ))}
-      <motion.path
+      <m.path
         d={curve((r) => SQD_POPS.reduce((a, p) => a + p.f * pop(r, p.d), 0))}
         fill="none"
         stroke={BRIGHT}
@@ -518,11 +519,11 @@ function Sqd() {
       />
       <line x1="12" y1="108" x2="192" y2="108" stroke={INK} strokeWidth="0.8" />
       {/* the result, as the app's legend gives it */}
-      <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.4, duration: 0.4 }} style={MONO} fontSize="6.4">
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.4, duration: 0.4 }} style={MONO} fontSize="6.4">
         <text x="12" y="16" fill={BRIGHT}>3 populations</text>
         <text x="12" y="25" fill={INK}>D 0.057 · 0.146 · 0.525 µm²/s</text>
         <text x="192" y="118" fill={INK} textAnchor="end">jump distance, 0–500 nm</text>
-      </motion.g>
+      </m.g>
     </>
   );
 }
@@ -546,7 +547,7 @@ function Msd() {
         return (
           <g key={c.d}>
             {c.ys.map((v, i) => (
-              <motion.circle
+              <m.circle
                 key={i}
                 cx={r2(MSD_X((i + 1) * 0.02))}
                 cy={r2(MSD_Y(v))}
@@ -559,7 +560,7 @@ function Msd() {
                 transition={{ delay: 0.2 + i * 0.09 + ci * 0.05, duration: 0.25 }}
               />
             ))}
-            <motion.line
+            <m.line
               x1={r2(MSD_X(0))}
               y1={at(0)}
               x2={r2(MSD_X(0.08))}
@@ -570,7 +571,7 @@ function Msd() {
               animate={{ pathLength: 1 }}
               transition={{ delay: 1.3 + ci * 0.15, duration: 0.5 }}
             />
-            <motion.line
+            <m.line
               x1={r2(MSD_X(0.08))}
               y1={at(0.08)}
               x2={r2(MSD_X(0.2))}
@@ -585,11 +586,11 @@ function Msd() {
           </g>
         );
       })}
-      <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.3, duration: 0.4 }} style={MONO} fontSize="6.4">
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.3, duration: 0.4 }} style={MONO} fontSize="6.4">
         <text x="22" y="16" fill={BRIGHT}>D = 0.437 µm²/s</text>
         <text x="22" y="25" fill={INK}>D = 0.349 µm²/s</text>
         <text x="192" y="118" fill={INK} textAnchor="end">lag time, 0–0.2 s</text>
-      </motion.g>
+      </m.g>
     </>
   );
 }
@@ -645,7 +646,7 @@ function SpatialMap() {
         </g>
       ))}
       <rect x={MAP.x} y={MAP.y} width={MAP.w} height={MAP.h} rx={MAP.h / 2} fill="none" stroke={INK} strokeWidth="1" />
-      <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.1, duration: 0.4 }} style={MONO} fontSize="6.4">
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.1, duration: 0.4 }} style={MONO} fontSize="6.4">
         <text x="22" y="16" fill={BRIGHT}>All jumps</text>
         <text x="22" y="25" fill={INK}>90,041 steps · Condition 1</text>
         {/* the color scale, low to high */}
@@ -654,7 +655,7 @@ function SpatialMap() {
         ))}
         <text x="22" y="112" fill={INK}>density</text>
         <text x="178" y="112" fill={INK} textAnchor="end">averaged cell</text>
-      </motion.g>
+      </m.g>
     </>
   );
 }
