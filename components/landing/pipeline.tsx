@@ -7,7 +7,7 @@
 // which is also what reduced motion gets.
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
+import { animate, easeInOut, easeOut, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
 import { FIELD, cells, dHistogram, jumpHistogram, msdCurves, tracks } from '@/lib/sample-tracks';
 import { PhaseImage, type PhaseShape } from '@/components/landing/phase-image';
 
@@ -36,6 +36,10 @@ function useLoop(seconds: number, playing: boolean, offset = 0) {
 }
 
 const clamp = { clamp: true } as const;
+// The outline edits' motions speed up and slow down, as a hand on a mouse does, rather than starting and stopping
+// at full speed: a move (the cursor, an edge it drags, a cut) eases in and out; something appearing eases out.
+const move = { clamp: true, ease: easeInOut } as const;
+const appear = { clamp: true, ease: easeOut } as const;
 
 /* ---------- track playback ---------- */
 
@@ -163,8 +167,8 @@ const SHAPES: Record<OutlineOp, PhaseShape[]> = {
 
 /** The pointer, its tip at (0, 0), with a ring that pulses when it clicks. */
 function Cursor({ x, y, click, show }: { x: MotionValue<number>; y: MotionValue<number>; click: MotionValue<number>; show: MotionValue<number> }) {
-  const ringR = useTransform(click, [0, 1], [2, 9]);
-  const ringO = useTransform(click, [0, 0.2, 1], [0, 0.9, 0]);
+  const ringR = useTransform(click, [0, 1], [2, 9], appear);
+  const ringO = useTransform(click, [0, 0.2, 1], [0, 0.9, 0], appear);
   return (
     <motion.g style={{ x, y, opacity: show }}>
       <motion.circle r={ringR} fill="none" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: ringO }} />
@@ -182,9 +186,9 @@ const useClick = (t: MotionValue<number>, ...at: number[]) =>
 
 /** Walks the cursor through `stops` ([time, x, y]) and fades it out at the end of the loop. */
 function usePath(t: MotionValue<number>, stops: [number, number, number][]) {
-  const x = useTransform(t, stops.map((s) => s[0]), stops.map((s) => s[1]), clamp);
-  const y = useTransform(t, stops.map((s) => s[0]), stops.map((s) => s[1 + 1]), clamp);
-  const show = useTransform(t, [0, 0.05, 0.86, 0.95], [0, 1, 1, 0], clamp);
+  const x = useTransform(t, stops.map((s) => s[0]), stops.map((s) => s[1]), move);
+  const y = useTransform(t, stops.map((s) => s[0]), stops.map((s) => s[1 + 1]), move);
+  const show = useTransform(t, [0, 0.05, 0.86, 0.95], [0, 1, 1, 0], move);
   return { x, y, show };
 }
 
@@ -196,9 +200,10 @@ function DrawEdit({ t }: { t: MotionValue<number> }) {
   // click one pole, drag to the other: the outline grows until it fits the faded cell
   const c = usePath(t, [[0, 150, 98], [0.15, 40, 55], [0.22, 40, 55], [0.6, 160, 55], [1, 160, 55]]);
   const click = useClick(t, 0.17, 0.6);
-  const width = useTransform(t, [0.22, 0.6], [36, 156], clamp);
-  const drawn = useTransform(t, [0.18, 0.2], [0, 1], clamp);
-  const end = useTransform(t, [0.6, 0.62], [0, 1], clamp);
+  // the outline's far end rides with the cursor (the same times and the same easing)
+  const width = useTransform(t, [0.22, 0.6], [36, 156], move);
+  const drawn = useTransform(t, [0.175, 0.215], [0, 1], appear);
+  const end = useTransform(t, [0.6, 0.64], [0, 1], appear);
   return (
     <>
       <PhaseImage {...IMAGE} shapes={SHAPES.draw} />
@@ -215,11 +220,11 @@ function SplitEdit({ t }: { t: MotionValue<number> }) {
   // keep the outline's own outer edges (nothing resizes or snaps); only the waist closes up.
   const c = usePath(t, [[0, 160, 98], [0.25, 100, 55], [1, 100, 55]]);
   const click = useClick(t, 0.28);
-  const cut = useTransform(t, [0.3, 0.45], [0, 1], clamp);
+  const cut = useTransform(t, [0.3, 0.45], [0, 1], move);
   // the cut line exists only while it is being drawn (its round tip would otherwise show as a dot)
   const cutOn = useTransform(t, [0.29, 0.31, 0.48, 0.55], [0, 1, 1, 0], clamp);
-  const one = useTransform(t, [0.48, 0.55], [1, 0], clamp);
-  const two = useTransform(t, [0.48, 0.55], [0, 1], clamp);
+  const one = useTransform(t, [0.48, 0.55], [1, 0], move);
+  const two = useTransform(t, [0.48, 0.55], [0, 1], move);
   return (
     <>
       <PhaseImage {...IMAGE} shapes={SHAPES.split} />
@@ -238,10 +243,10 @@ function MergeEdit({ t }: { t: MotionValue<number> }) {
   // one cell cut in two by mistake: click both halves, and they become one outline
   const c = usePath(t, [[0, 100, 100], [0.18, 60, 50], [0.3, 60, 50], [0.42, 140, 50], [1, 140, 50]]);
   const click = useClick(t, 0.2, 0.44);
-  const pickA = useTransform(t, [0.2, 0.22], [0, 1], clamp);
-  const pickB = useTransform(t, [0.44, 0.46], [0, 1], clamp);
-  const two = useTransform(t, [0.55, 0.62], [1, 0], clamp);
-  const one = useTransform(t, [0.55, 0.62], [0, 1], clamp);
+  const pickA = useTransform(t, [0.2, 0.24], [0, 1], appear);
+  const pickB = useTransform(t, [0.44, 0.48], [0, 1], appear);
+  const two = useTransform(t, [0.55, 0.62], [1, 0], move);
+  const one = useTransform(t, [0.55, 0.62], [0, 1], move);
   const litA = useTransform(pickA, [0, 1], [0, 0.3]);
   const litB = useTransform(pickB, [0, 1], [0, 0.3]);
   return (
@@ -279,10 +284,11 @@ function BendEdit({ t }: { t: MotionValue<number> }) {
     [1, 100, 57],
   ]);
   const click = useClick(t, 0.13, 0.49);
-  const top = useTransform(t, [0.16, 0.38], [37, 23], clamp);
-  const bot = useTransform(t, [0.52, 0.76], [73, 57], clamp);
+  // the edges ride with the cursor that drags them (the same times and the same easing)
+  const top = useTransform(t, [0.16, 0.38], [37, 23], move);
+  const bot = useTransform(t, [0.52, 0.76], [73, 57], move);
   const d = useTransform([top, bot], ([a, b]: number[]) => rod(a, b));
-  const handleOn = useTransform(t, [0.05, 0.1, 0.8, 0.84], [0, 1, 1, 0], clamp);
+  const handleOn = useTransform(t, [0.05, 0.1, 0.8, 0.84], [0, 1, 1, 0], move);
   const topY = useTransform(top, (v) => v - 3.5);
   const botY = useTransform(bot, (v) => v - 3.5);
   return (
