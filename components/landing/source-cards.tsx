@@ -3,13 +3,13 @@
 // Chapter 1's first state: eight trackers, as stamps loose on the page (components/landing/stamp.tsx). Each is
 // tilted its own way and floats on its own slow loop (CARD_LAYOUT; still under reduced motion), and each has
 // its own small picture. The pictures are original and only decorative: different kinds of movement drawn
-// in the site's spot-and-track style, not claims about what each tracker does. Each draws its track once,
-// as the stamps arrive (TracksPlay), then keeps it.
+// in the site's spot-and-track style, not claims about what each tracker does. They are printed whole: nothing
+// on a stamp moves, so its filters are worked out once and never again.
 //
 // The pictures are computed once from a seeded generator, with only exact arithmetic (no trig, no
 // logarithms), so the server and the browser draw the same numbers.
 
-import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 type Kind = 'gap' | 'detections' | 'free' | 'crowd' | 'directed' | 'confined' | 'cloud' | 'table';
 
@@ -110,31 +110,14 @@ function Spot({ at, big = false }: { at: Pt; big?: boolean }) {
   );
 }
 
-/** true while the cards are on screen: their tracks draw in (once), and again whenever the cards come back */
-export const TracksPlay = createContext(false);
-
-/** a track that draws itself in once (.sm-draw) while TracksPlay is on; `t`/`d` its duration and delay */
-function Track({ pts, t, d, dashed = false, thin = false }: { pts: Pt[]; t: number; d: number; dashed?: boolean; thin?: boolean }) {
-  const play = useContext(TracksPlay);
+/** a track, printed whole (the stamps are still prints: nothing on them moves but the paper itself) */
+function Track({ pts, dashed = false, thin = false }: { pts: Pt[]; dashed?: boolean; thin?: boolean }) {
   if (dashed) {
     return <path d={pathOf(pts)} fill="none" stroke="var(--ill-line)" strokeWidth="0.9" strokeDasharray="1.4 1.6" strokeLinecap="round" />;
   }
-  return (
-    <path
-      d={pathOf(pts)}
-      pathLength={1}
-      fill="none"
-      stroke="var(--ill-track)"
-      strokeWidth={thin ? 1 : 1.4}
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      className={play ? 'sm-draw' : undefined}
-      style={{ '--t': `${t}s`, '--d': `${d}s` } as CSSProperties}
-    />
-  );
+  return <path d={pathOf(pts)} fill="none" stroke="var(--ill-track)" strokeWidth={thin ? 1 : 1.4} strokeLinejoin="round" strokeLinecap="round" />;
 }
 
-/** a cell, its body shaded in engraved lines (the stamp's `shade` pattern) inside a fine outline */
 const Cell = ({ x, y, w, h, shade }: { x: number; y: number; w: number; h: number; shade: string }) => (
   <rect x={x} y={y} width={w} height={h} rx={Math.min(w, h) / 2} fill={`url(#${shade})`} stroke="var(--ill-line)" strokeWidth="0.8" />
 );
@@ -170,8 +153,6 @@ const cloud: Pt[] = [
 const cloudTrack = walk(79, 6, [16, 18], 2.4);
 
 export function Picture({ kind, i }: { kind: Kind; i: number }) {
-  const t = 1.1 + (i % 3) * 0.2; // each picture draws on its own beat, just after its card has arrived
-  const d = 1.05 + i * 0.08; // after its stamp has been dealt and landed (DEAL in chapter-analysis.tsx)
   const last = (pts: Pt[]) => pts[pts.length - 1];
   const shade = `sm-shade-${i}`;
   let body: ReactNode = null;
@@ -179,7 +160,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
     case 'free':
       body = (
         <>
-          <Track pts={free} t={t} d={d} />
+          <Track pts={free} />
           <Spot at={last(free)} big />
         </>
       );
@@ -188,9 +169,9 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
       // a track, a frame or two where the spot is lost, and the same track again
       body = (
         <>
-          <Track pts={gapA} t={t} d={d} />
-          <Track pts={[last(gapA), gapB[0]]} t={t} d={d} dashed />
-          <Track pts={gapB} t={t} d={d + t * 0.8} />
+          <Track pts={gapA} />
+          <Track pts={[last(gapA), gapB[0]]} dashed />
+          <Track pts={gapB} />
           <Spot at={last(gapB)} big />
         </>
       );
@@ -198,7 +179,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
     case 'detections':
       body = (
         <>
-          <Track pts={detections} t={t} d={d} />
+          <Track pts={detections} />
           {detections.map(([x, y], k) => (
             <circle key={k} cx={x} cy={y} r="2.6" fill="none" stroke="var(--ill-line)" strokeWidth="0.7" />
           ))}
@@ -211,7 +192,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
         <>
           {crowd.map((pts, k) => (
             <g key={k}>
-              <Track pts={pts} t={t * 0.7} d={d + k * 0.08} thin />
+              <Track pts={pts} thin />
               <Spot at={last(pts)} />
             </g>
           ))}
@@ -222,7 +203,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
       body = (
         <>
           <Cell x={3} y={10} w={34} h={20} shade={shade} />
-          <Track pts={directed.map(([x, y]): Pt => [x, clampTo(y, 13, 27)])} t={t} d={d} />
+          <Track pts={directed.map(([x, y]): Pt => [x, clampTo(y, 13, 27)])} />
           <Spot at={[last(directed)[0], clampTo(last(directed)[1], 13, 27)]} big />
         </>
       );
@@ -231,7 +212,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
       body = (
         <>
           <Cell x={6} y={9} w={28} h={22} shade={shade} />
-          <Track pts={confined} t={t} d={d} thin />
+          <Track pts={confined} thin />
           <Spot at={last(confined)} big />
         </>
       );
@@ -242,7 +223,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
           {cloud.map(([x, y], k) => (
             <rect key={k} x={x - 0.6} y={y - 0.6} width="1.2" height="1.2" fill="var(--ill-spot-strong)" opacity="0.75" />
           ))}
-          <Track pts={cloudTrack} t={t} d={d} />
+          <Track pts={cloudTrack} />
         </>
       );
       break;

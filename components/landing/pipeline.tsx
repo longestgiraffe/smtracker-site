@@ -6,7 +6,7 @@
 // Illustrations board's style. Each loops only while `playing`; otherwise it shows its finished frame,
 // which is also what reduced motion gets.
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useState, type CSSProperties } from 'react';
 import { animate, easeInOut, easeOut, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
 import { FIELD, cells, dHistogram, jumpHistogram, msdCurves, tracks } from '@/lib/sample-tracks';
 import type { PhaseShape } from '@/components/landing/phase-image';
@@ -59,7 +59,7 @@ function PlayTrack({ tr, t }: { tr: (typeof tracks)[number]; t: MotionValue<numb
 }
 
 /** The sample movie: three cells, and the tracks playing back over it. `scrubber` adds the timeline. */
-export function PlaybackDemo({ playing, scrubber = false }: { playing: boolean; scrubber?: boolean }) {
+function PlaybackDemoView({ playing, scrubber = false }: { playing: boolean; scrubber?: boolean }) {
   const t = useLoop(6, playing);
   const head = useTransform(t, [0, 0.8], ['0%', '100%'], clamp);
   return (
@@ -311,31 +311,8 @@ function BendEdit({ t }: { t: MotionValue<number> }) {
 
 const EDITS = { draw: DrawEdit, split: SplitEdit, merge: MergeEdit, bend: BendEdit };
 
-/**
- * The LCD screens' grain (all three instruments): each figure printed rather than rendered, its edges wandering a
- * little and its lines and fills broken by fine dots of the screen's ground; the ground itself stays clean. Drawn in
- * the figure's own units (`w` × `h`), where a unit is about 1.3 screen pixels.
- */
-function ScreenPrint({ id, w, h }: { id: string; w: number; h: number }) {
-  return (
-    <filter id={id} filterUnits="userSpaceOnUse" x="-10" y="-10" width={w + 20} height={h + 20} colorInterpolationFilters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="2" seed="11" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.7" xChannelSelector="R" yChannelSelector="G" result="light" />
-      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="23" result="fine" />
-      <feColorMatrix in="fine" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 0 0 -5.4" result="dots" />
-      <feFlood style={{ floodColor: 'var(--ill-ground)' }} result="ink" />
-      <feComposite in="ink" in2="dots" operator="in" result="inkDots" />
-      <feComposite in="inkDots" in2="light" operator="in" result="screen" />
-      <feMerge>
-        <feMergeNode in="light" />
-        <feMergeNode in="screen" />
-      </feMerge>
-    </filter>
-  );
-}
-
 /** One outline edit, looping while `playing` (offset staggers it against its neighbors). */
-export function OutlineEdit({ op, playing, offset = 0 }: { op: OutlineOp; playing: boolean; offset?: number }) {
+function OutlineEditView({ op, playing, offset = 0 }: { op: OutlineOp; playing: boolean; offset?: number }) {
   const t = useLoop(3.4, playing, offset);
   const Edit = EDITS[op];
   return (
@@ -352,7 +329,7 @@ export function OutlineEdit({ op, playing, offset = 0 }: { op: OutlineOp; playin
  * pressed on the instrument's keys; remount to start again from another); the others follow in turn. `onShow` hears
  * which edit is on screen. `label`: the edit's name in the corner (off when keys beside the screen already name it).
  */
-export function OutlinesDemo({
+function OutlinesDemoView({
   playing,
   from = 0,
   onShow,
@@ -389,10 +366,7 @@ export function OutlinesDemo({
         role="img"
         aria-label={`Cell outline edit: ${cur.name}`}
       >
-        <defs>
-          <ScreenPrint id="sm-print-outlines" w={200} h={110} />
-        </defs>
-        <g filter="url(#sm-print-outlines)">
+        <g>
           <Edit key={cur.op} t={t} />
         </g>
       </svg>
@@ -456,9 +430,11 @@ function Sqd() {
   return (
     <>
       {/* the jumps, falling into the histogram */}
+      {/* (grown by CSS, .sm-rise in app/global.css: forty bars need no JavaScript on every frame) */}
       {bins.map((b, i) => (
-        <motion.rect
+        <rect
           key={i}
+          className="sm-rise"
           x={b.x}
           y={b.y}
           width={b.w}
@@ -466,10 +442,7 @@ function Sqd() {
           fill="var(--ill-fill)"
           stroke={INK}
           strokeWidth="0.5"
-          style={{ originY: 1, transformBox: 'fill-box' }}
-          initial={{ scaleY: 0 }}
-          animate={{ scaleY: 1 }}
-          transition={{ delay: 0.15 + i * 0.022, duration: 0.45, ease: 'easeOut' }}
+          style={{ '--at': `${r2(0.15 + i * 0.022)}s` } as CSSProperties}
         />
       ))}
       {/* then the three populations, and their sum */}
@@ -601,23 +574,27 @@ const MAP_BINS = (() => {
   return out;
 })();
 
+// the bins grouped by when they land, in steps of MAP_STEP seconds
+const MAP_STEP = 0.14;
+const MAP_STEPS = MAP_BINS.reduce<(typeof MAP_BINS)[]>((groups, b) => {
+  const k = Math.floor(b.at / MAP_STEP);
+  (groups[k] ||= []).push(b);
+  return groups;
+}, []).filter(Boolean);
+
 function SpatialMap() {
   const bw = MAP.w / MAP.cols;
   const bh = MAP.h / MAP.rows;
   return (
     <>
-      {MAP_BINS.map((b, i) => (
-        <motion.rect
-          key={i}
-          x={b.x}
-          y={b.y}
-          width={r2(bw + 0.15)}
-          height={r2(bh + 0.15)}
-          fill={MAP_LUT[b.k]}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 + b.at, duration: 0.3 }}
-        />
+      {/* the bins come in by the tenth of a second they land in: a dozen groups fading in (CSS, .sm-fade in
+          app/global.css), not hundreds of separately animated squares */}
+      {MAP_STEPS.map((bins, step) => (
+        <g key={step} className="sm-fade" style={{ '--at': `${r2(0.2 + step * MAP_STEP)}s` } as CSSProperties}>
+          {bins.map((b, i) => (
+            <rect key={i} x={b.x} y={b.y} width={r2(bw + 0.15)} height={r2(bh + 0.15)} fill={MAP_LUT[b.k]} />
+          ))}
+        </g>
       ))}
       <rect x={MAP.x} y={MAP.y} width={MAP.w} height={MAP.h} rx={MAP.h / 2} fill="none" stroke={INK} strokeWidth="1" />
       <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.1, duration: 0.4 }} style={MONO} fontSize="6.4">
@@ -643,7 +620,7 @@ const RUN = 3.8;
  * with (the one pressed on the instrument's keys; remount to start again from another). `onShow` hears which is on
  * screen. `label`: its name in the corner (off when keys beside the screen already name it).
  */
-export function AnalysisDemo({
+function AnalysisDemoView({
   playing,
   from = 0,
   onShow,
@@ -672,11 +649,8 @@ export function AnalysisDemo({
         role="img"
         aria-label={ANALYSES[k]}
       >
-        <defs>
-          <ScreenPrint id="sm-print-analysis" w={W} h={H} />
-        </defs>
         {/* at rest (and under reduced motion) the finished figure */}
-        <g filter="url(#sm-print-analysis)">
+        <g>
           <Chart key={playing ? n : 'still'} />
         </g>
       </svg>
@@ -686,3 +660,10 @@ export function AnalysisDemo({
     </div>
   );
 }
+
+// Drawn again only when their own props change, not whenever the page around them re-renders (a section scrolling
+// into view, a key's light, a print turning), so a page-level update never redoes their work.
+export const PlaybackDemo = memo(PlaybackDemoView);
+export const OutlineEdit = memo(OutlineEditView);
+export const OutlinesDemo = memo(OutlinesDemoView);
+export const AnalysisDemo = memo(AnalysisDemoView);

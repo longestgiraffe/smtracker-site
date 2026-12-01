@@ -17,7 +17,7 @@
 // Canvas, drawn only in the browser (the server renders an empty canvas, so nothing can mismatch).
 // 15 camera frames per second; pauses off-screen and in background tabs; one still frame under reduced motion.
 
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
 
 const FPS = 15;
@@ -28,6 +28,10 @@ const ZOOM = 2.2; // how much it magnifies
 const DWELL = 4.5; // seconds the loupe follows one molecule before moving to another
 /** engraved on the bezel, as on a real loupe: what it shows, and how much it magnifies */
 const ENGRAVING = 'FLUORESCENCE · 2.2×';
+const LOUPE_MARGIN = 0.6; // room around the loupe's prepared pictures for its shadow, in loupe radii
+/** the canvases' pixels per CSS pixel: the screen's, at most 2 (a phone's 3 costs more than twice the pixels and
+ * looks the same at this size) */
+const density = () => Math.min(window.devicePixelRatio || 1, 2);
 
 export type Cell = { cx: number; cy: number; len: number; w: number; ang: number; phase: number; pace: number };
 /**
@@ -122,7 +126,6 @@ function palette(el?: Element | null) {
   // each molecule's glow: its brightest color, faded out (a point-spread function seen as light)
   const glow = hexRgb(strong).join(',');
   return {
-    ground: v('--ill-ground', '#ffffff'),
     fill,
     line: v('--ill-line', '#5f8412'),
     track,
@@ -142,7 +145,7 @@ function palette(el?: Element | null) {
  * doesn't). `fade`: the gray ground fades out away from the cells, so they sit on the page without a box (a card,
  * which has its own frame, keeps the ground whole).
  */
-export function HeroCells({
+function HeroCellsView({
   paused = false,
   field = HERO_FIELD,
   loupe: withLoupe = true,
@@ -167,8 +170,11 @@ export function HeroCells({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // stop drawing the cells while they are scrolled out of view
   const pausedRef = useRef(paused);
+  // wakes the drawing loop (it sleeps entirely while paused, scrolled away or in a background tab)
+  const wakeRef = useRef(() => {});
   useEffect(() => {
     pausedRef.current = paused;
+    wakeRef.current();
   }, [paused]);
   const speedRef = useRef(speed);
   useEffect(() => {
@@ -176,7 +182,9 @@ export function HeroCells({
   }, [speed]);
   const rewindRef = useRef(false);
   useEffect(() => {
-    if (rewind) rewindRef.current = true;
+    if (!rewind) return;
+    rewindRef.current = true;
+    wakeRef.current();
   }, [rewind]);
 
   useEffect(() => {
@@ -196,34 +204,12 @@ export function HeroCells({
     const light = new Float32Array(FC * FR);
     let t = 0; // seconds of movie
 
-    // the LCD readout's grain, as the other screens' (pipeline.tsx, ScreenPrint): fine dots of the screen's ground
-    // scattered over everything drawn, a fixed texture of the screen the figures move under
-    const grainDots = document.createElement('canvas');
-    const paintGrain = () => {
-      const unit = 1.3 * (window.devicePixelRatio || 1); // a dot about 1.3 screen pixels, as on the other screens
-      const gw = Math.max(1, Math.ceil(canvas.width / unit));
-      const gh = Math.max(1, Math.ceil(canvas.height / unit));
-      grainDots.width = gw;
-      grainDots.height = gh;
-      const gctx = grainDots.getContext('2d')!;
-      const dots = gctx.createImageData(gw, gh);
-      const [r, g, b] = hexRgb(colors.ground);
-      for (let k = 0; k < gw * gh; k++) {
-        const a = Math.min(1, Math.max(0, (Math.random() - 0.8) * 6));
-        dots.data[k * 4] = r;
-        dots.data[k * 4 + 1] = g;
-        dots.data[k * 4 + 2] = b;
-        dots.data[k * 4 + 3] = Math.round(a * 255);
-      }
-      gctx.putImageData(dots, 0, 0);
-    };
     const size = () => {
       const w = canvas.clientWidth;
       px = w / COLS;
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = density();
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(px * ROWS * dpr);
-      if (lcd) paintGrain();
       canvas.style.height = `${px * ROWS}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
@@ -377,12 +363,6 @@ export function HeroCells({
     const phase = () => {
       if (lcd) {
         readout();
-        // the grain, only where something is drawn (the ground stays clean)
-        ctx.save();
-        ctx.globalCompositeOperation = 'source-atop';
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(grainDots, 0, 0, COLS * px, ROWS * px);
-        ctx.restore();
         return;
       }
       if (rendered !== t) renderPhase();
@@ -451,8 +431,9 @@ export function HeroCells({
           ctx.fill();
         }
 
-        // the camera image: each molecule spreads its light over the pixels around it
-        light.fill(0);
+        // the camera image: each molecule spreads its light over the pixels around it. Only the pixels near a
+        // molecule are touched (lit), and only they are drawn and cleared again, not the whole image
+        const lit: number[] = [];
         const sp = PSF * SUB; // the spot's width, in camera pixels
         for (const m of mols) {
           const [mx, my] = toCamera(m);
@@ -467,19 +448,22 @@ export function HeroCells({
               if (i < 0 || i >= FC) continue;
               const dx = i + 0.5 - x;
               const dy = j + 0.5 - y;
-              light[j * FC + i] += Math.exp(-(dx * dx + dy * dy) / (2 * sp * sp));
+              const at = j * FC + i;
+              if (light[at] === 0) lit.push(at);
+              light[at] += Math.exp(-(dx * dx + dy * dy) / (2 * sp * sp));
             }
           }
         }
         const q = px / SUB;
-        for (let j = 0; j < FR; j++) {
-          for (let i = 0; i < FC; i++) {
-            const v = Math.min(1, light[j * FC + i] * 1.25);
-            if (v < 0.1) continue;
-            ctx.fillStyle = colors.lut[Math.round(v * 47)];
-            // a hair smaller than the pixel, so neighboring lit pixels read as pixels
-            ctx.fillRect(i * q + 0.3, j * q + 0.3, q - 0.6, q - 0.6);
-          }
+        for (const at of lit) {
+          const v = Math.min(1, light[at] * 1.25);
+          light[at] = 0;
+          if (v < 0.1) continue;
+          const i = at % FC;
+          const j = (at - i) / FC;
+          ctx.fillStyle = colors.lut[Math.round(v * 47)];
+          // a hair smaller than the pixel, so neighboring lit pixels read as pixels
+          ctx.fillRect(i * q + 0.3, j * q + 0.3, q - 0.6, q - 0.6);
         }
       }
 
@@ -524,98 +508,134 @@ export function HeroCells({
       const bezel = r * 0.17;
       const glass = r - bezel;
 
-      // the shadow it casts, down and to the right, onto the cells
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.38)';
-      ctx.shadowBlur = r * 0.35;
-      ctx.shadowOffsetX = r * 0.08;
-      ctx.shadowOffsetY = r * 0.16;
-      ctx.fillStyle = colors.rim;
-      ctx.beginPath();
-      ctx.arc(lx, ly, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // under the glass, magnified, the camera's view: the molecules' light and where they went
+      // the shadow it casts on the cells, then under the glass, magnified, the camera's view (the molecules' light
+      // and where they went), then the glass's shading, the bezel and its engraving: all but the view are the same
+      // every frame, so they are drawn once (buildLoupe) and laid on as two prepared pictures
+      const m = LOUPE_MARGIN * r;
+      ctx.drawImage(loupeUnder, lx - r - m, ly - r - m, 2 * (r + m), 2 * (r + m));
       ctx.save();
       ctx.beginPath();
       ctx.arc(lx, ly, glass, 0, Math.PI * 2);
       ctx.clip();
       ctx.fillStyle = colors.paper;
       ctx.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
-      ctx.save();
       ctx.translate(lx, ly);
       ctx.scale(ZOOM, ZOOM);
       ctx.translate(-loupe.fx * px, -loupe.fy * px);
       scene(true);
       ctx.restore();
+      ctx.drawImage(loupeOver, lx - r - m, ly - r - m, 2 * (r + m), 2 * (r + m));
+    };
+
+    // The loupe's unchanging parts, drawn once for its size and colors (and again when either changes): beneath
+    // the view, the shadow it casts; over it, the glass's shading, the beveled bezel and the engraving. Drawn at the
+    // canvas's own resolution, centered in a square with room around for the shadow.
+    const loupeUnder = document.createElement('canvas');
+    const loupeOver = document.createElement('canvas');
+    const buildLoupe = () => {
+      if (!withLoupe) return;
+      const dpr = density();
+      const r = LOUPE_R * px;
+      const m = LOUPE_MARGIN * r;
+      const side = 2 * (r + m);
+      const bezel = r * 0.17;
+      const glass = r - bezel;
+      const lx = r + m;
+      const ly = r + m;
+      for (const c of [loupeUnder, loupeOver]) {
+        c.width = Math.ceil(side * dpr);
+        c.height = Math.ceil(side * dpr);
+      }
+      const u = loupeUnder.getContext('2d')!;
+      u.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // the shadow it casts, down and to the right, onto the cells (a canvas shadow is measured in the canvas's own
+      // pixels, not scaled with the drawing; as the loupe always drew it)
+      u.shadowColor = 'rgba(0,0,0,0.38)';
+      u.shadowBlur = r * 0.35;
+      u.shadowOffsetX = r * 0.08;
+      u.shadowOffsetY = r * 0.16;
+      u.fillStyle = colors.rim;
+      u.beginPath();
+      u.arc(lx, ly, r, 0, Math.PI * 2);
+      u.fill();
+
+      const o = loupeOver.getContext('2d')!;
+      o.setTransform(dpr, 0, 0, dpr, 0, 0);
       // the glass: darker toward its edge, where it curves away, and a soft highlight at the upper left
-      const edgeShade = ctx.createRadialGradient(lx, ly, glass * 0.55, lx, ly, glass);
+      o.save();
+      o.beginPath();
+      o.arc(lx, ly, glass, 0, Math.PI * 2);
+      o.clip();
+      const edgeShade = o.createRadialGradient(lx, ly, glass * 0.55, lx, ly, glass);
       edgeShade.addColorStop(0, 'rgba(0,0,0,0)');
       edgeShade.addColorStop(1, 'rgba(0,0,0,0.45)');
-      ctx.fillStyle = edgeShade;
-      ctx.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
+      o.fillStyle = edgeShade;
+      o.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
       const hx = lx - glass * 0.42;
       const hy = ly - glass * 0.46;
-      const shine = ctx.createRadialGradient(hx, hy, 0, hx, hy, glass * 0.62);
+      const shine = o.createRadialGradient(hx, hy, 0, hx, hy, glass * 0.62);
       shine.addColorStop(0, 'rgba(255,255,255,0.22)');
       shine.addColorStop(0.5, 'rgba(255,255,255,0.06)');
       shine.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = shine;
-      ctx.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
-      ctx.restore();
+      o.fillStyle = shine;
+      o.fillRect(lx - glass, ly - glass, glass * 2, glass * 2);
+      o.restore();
 
       // the bezel: a ring lit from the upper left, so it has thickness
-      const bevel = ctx.createLinearGradient(lx - r, ly - r, lx + r, ly + r);
+      const bevel = o.createLinearGradient(lx - r, ly - r, lx + r, ly + r);
       bevel.addColorStop(0, '#6b6b6b');
       bevel.addColorStop(0.45, '#2a2a2a');
       bevel.addColorStop(1, '#0d0d0d');
-      ctx.beginPath();
-      ctx.arc(lx, ly, r, 0, Math.PI * 2);
-      ctx.arc(lx, ly, glass, 0, Math.PI * 2, true);
-      ctx.fillStyle = bevel;
-      ctx.fill();
+      o.beginPath();
+      o.arc(lx, ly, r, 0, Math.PI * 2);
+      o.arc(lx, ly, glass, 0, Math.PI * 2, true);
+      o.fillStyle = bevel;
+      o.fill();
       // a bright lip on the outer edge where the light falls, a dark seam where the glass sits
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-      ctx.beginPath();
-      ctx.arc(lx, ly, r - 0.5, Math.PI * 1.05, Math.PI * 1.6);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-      ctx.beginPath();
-      ctx.arc(lx, ly, glass + 0.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-      ctx.beginPath();
-      ctx.arc(lx, ly, glass - 0.5, Math.PI * 0.1, Math.PI * 0.6);
-      ctx.stroke();
+      o.lineWidth = 1;
+      o.strokeStyle = 'rgba(255,255,255,0.4)';
+      o.beginPath();
+      o.arc(lx, ly, r - 0.5, Math.PI * 1.05, Math.PI * 1.6);
+      o.stroke();
+      o.strokeStyle = 'rgba(0,0,0,0.7)';
+      o.beginPath();
+      o.arc(lx, ly, glass + 0.5, 0, Math.PI * 2);
+      o.stroke();
+      o.strokeStyle = 'rgba(255,255,255,0.18)';
+      o.beginPath();
+      o.arc(lx, ly, glass - 0.5, Math.PI * 0.1, Math.PI * 0.6);
+      o.stroke();
 
       // the engraving, along the bottom of the bezel, read left to right
       const size = Math.max(6.5, bezel * 0.5);
-      ctx.save();
-      ctx.font = `600 ${size}px ${colors.mono}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.62)';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      o.font = `600 ${size}px ${colors.mono}`;
+      o.fillStyle = 'rgba(255,255,255,0.62)';
+      o.textAlign = 'center';
+      o.textBaseline = 'middle';
       const ring = r - bezel / 2;
       const chars = [...ENGRAVING];
-      const widths = chars.map((ch) => ctx.measureText(ch).width + size * 0.14);
+      const widths = chars.map((ch) => o.measureText(ch).width + size * 0.14);
       const span = widths.reduce((a, b) => a + b, 0) / ring;
       let a = Math.PI / 2 + span / 2;
       chars.forEach((ch, k) => {
         const step = widths[k] / ring;
         const at = a - step / 2;
-        ctx.save();
-        ctx.translate(lx + Math.cos(at) * ring, ly + Math.sin(at) * ring);
-        ctx.rotate(at - Math.PI / 2);
-        ctx.fillText(ch, 0, 0);
-        ctx.restore();
+        o.save();
+        o.translate(lx + Math.cos(at) * ring, ly + Math.sin(at) * ring);
+        o.rotate(at - Math.PI / 2);
+        o.fillText(ch, 0, 0);
+        o.restore();
         a -= step;
       });
-      ctx.restore();
     };
 
     size();
+    buildLoupe();
+    // the engraving's face may arrive after the first picture: draw the loupe again once it has
+    document.fonts?.ready.then(() => {
+      buildLoupe();
+      draw();
+    });
     // a few frames in, so the first picture already has its short tracks
     for (let k = 0; k < TAIL; k++) step();
     // the loupe starts over a fast molecule (its track is the longer one), already in place
@@ -625,11 +645,13 @@ export function HeroCells({
 
     const ro = new ResizeObserver(() => {
       size();
+      buildLoupe();
       draw();
     });
     ro.observe(canvas);
     const mo = new MutationObserver(() => {
       colors = palette(canvasRef.current);
+      buildLoupe();
       draw();
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -641,35 +663,55 @@ export function HeroCells({
       };
     }
 
+    // The loop runs only while there is something to show: scrolled away, paused or in a background tab it stops
+    // asking for frames at all (so the page costs nothing then), and wake() starts it again. It draws at most 60
+    // times a second, which is all the loupe's glide needs, even on a 120 Hz screen.
     let raf = 0;
+    let running = false;
     let last = 0;
+    let drawn = 0;
     let visible = true;
-    const io = new IntersectionObserver((entries) => {
-      visible = entries[entries.length - 1].isIntersecting;
-    });
-    io.observe(canvas);
     let prev = 0;
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
+    const live = () => visible && !document.hidden && !pausedRef.current;
+    const wake = () => {
       // Stop: the tracks are cleared at once, even while paused
       if (rewindRef.current) {
         rewindRef.current = false;
         for (const m of mols) m.tail = [];
         draw();
       }
-      if (!visible || document.hidden || pausedRef.current) {
-        prev = 0;
+      if (running || !live()) return;
+      running = true;
+      prev = 0;
+      raf = requestAnimationFrame(frame);
+    };
+    wakeRef.current = wake;
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
+      wake();
+    });
+    io.observe(canvas);
+    document.addEventListener('visibilitychange', wake);
+    const frame = (now: number) => {
+      if (!live()) {
+        running = false;
         return;
       }
+      raf = requestAnimationFrame(frame);
+      if (now - drawn < 1000 / 60 - 2) return;
+      drawn = now;
       const dt = prev ? Math.min((now - prev) / 1000, 0.1) : 0;
       prev = now;
       // the molecules move at the camera's 15 frames a second; the loupe glides at the screen's rate
+      let moved = false;
       if (now - last >= 1000 / (FPS * speedRef.current)) {
         last = now;
         step();
+        moved = true;
       }
+      // without a loupe nothing moves between the camera's frames, so the picture is drawn only when they come
       if (!withLoupe) {
-        draw();
+        if (moved) draw();
         return;
       }
       // it follows one molecule for a while, then moves on to the next
@@ -688,10 +730,12 @@ export function HeroCells({
       loupe.fy += (fy - loupe.fy) * keep;
       draw();
     };
-    raf = requestAnimationFrame(frame);
+    wake();
 
     return () => {
       cancelAnimationFrame(raf);
+      wakeRef.current = () => {};
+      document.removeEventListener('visibilitychange', wake);
       ro.disconnect();
       mo.disconnect();
       io.disconnect();
@@ -700,3 +744,7 @@ export function HeroCells({
 
   return <canvas ref={canvasRef} aria-hidden="true" className="block w-full" />;
 }
+
+// Drawn again only when their own props change, not whenever the page around them re-renders (a section scrolling
+// into view, a key's light, a print turning), so a page-level update never redoes their work.
+export const HeroCells = memo(HeroCellsView);

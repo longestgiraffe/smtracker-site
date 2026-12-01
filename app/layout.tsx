@@ -23,6 +23,8 @@ const ioskeleyMono = localFont({
   src: './fonts/ioskeley-mono/IoskeleyMono-Medium.woff2',
   weight: '500',
   variable: '--font-ioskeley-mono',
+  // used only below the fold (captions, the instruments' readout), so it does not compete with the text face
+  preload: false,
 });
 
 // for the footer's column labels and the tracker stamps' names: Oswald (The Oswald Project Authors, SIL OFL 1.1, app/fonts/oswald/LICENSE.txt),

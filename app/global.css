@@ -536,9 +536,15 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
     0 10px 20px -8px rgb(0 0 0 / 0.18),
     0 24px 44px -20px rgb(0 0 0 / 0.22);
 }
-.sm-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
+@keyframes sm-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes sm-fade {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes sm-card-float {
   from {
@@ -546,14 +552,6 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   }
   to {
     transform: translate(var(--fx), var(--fy)) rotate(calc(var(--r) + var(--fr)));
-  }
-}
-@keyframes sm-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
   }
 }
 /* a stamp lies tilted like the cards did, and floats the same way (its shadow wrapper turns with it) */
@@ -564,11 +562,22 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   .sm-stamp-float {
     animation: sm-card-float var(--t) cubic-bezier(0.37, 0, 0.63, 1) var(--d) infinite alternate;
   }
+  /* the analysis screens' figures building up (components/landing/pipeline.tsx): CSS, so they cost no JavaScript
+     on each frame; each element's start is its --at */
+  .sm-rise {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: sm-rise 0.45s ease-out var(--at, 0s) both;
+  }
+  .sm-fade {
+    animation: sm-fade 0.3s linear var(--at, 0s) both;
+  }
+  /* off screen the stamps hold still (components/landing/landing.tsx) */
+  .sm-stamps-still .sm-stamp-float {
+    animation-play-state: paused;
+  }
   .sm-card {
     animation: sm-card-float var(--t) cubic-bezier(0.37, 0, 0.63, 1) var(--d) infinite alternate;
-  }
-  .sm-draw {
-    animation: sm-draw var(--t) cubic-bezier(0.4, 0, 0.2, 1) var(--d) both;
   }
 }
 
@@ -612,6 +621,16 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
 .ink-lcd {
   --ill-ground: #b3bba3; --ill-grid: #a5ae95; --ill-fill: #a9b298; --ill-line: #1f251b; --ill-ink: #1f251b;
   --ill-track: #1f251b; --ill-spot: #4a5242; --ill-spot-strong: #1f251b; --ill-paper: #a9b298;
+}
+/* The screens' print grain: fine dots of the screen's own ground over everything on it, so the figures' lines and
+   fills break into dots as printed ink does, while the empty ground, dotted in its own color, stays clean. One fixed
+   texture (app/screen-grain.png), instead of a filter run again on every frame of the moving figures (which cost a
+   phone dearly). A dot is about 1.3 screen pixels. */
+.sm-screen-grain {
+  background: var(--ill-ground);
+  /* rendered once from the old feTurbulence mask into a 256 px tile (128 css px, sharp at 2x): a plain image, as an
+     SVG filter image here made WebKit work the noise out again on every repaint of the screen beneath */
+  mask: url('./screen-grain.png') 0 0 / 128px 128px repeat;
 }
 
 /* The title page's scroll prompt says "Swipe" where the main input is a finger (phones, tablets used by touch) and
@@ -778,11 +797,10 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
     0 1px 0 1px rgb(255 255 255 / 0.5);
 }
 
-/* On the landing page the molecules glow, as in the docs: the stamps' molecules and the tracking demo's. Their
-   drawings are small (a unit is a few screen pixels), so they take the fine glow. The hero's cells are a canvas
-   and draw their own (components/landing/hero-cells.tsx). */
-.stamp-picture rect[fill='var(--ill-spot-strong)'],
-#pipeline svg circle[fill='var(--ill-track)'] {
+/* On the landing page the stamps' molecules glow, as in the docs. Their drawings are small (a unit is a few screen
+   pixels), so they take the fine glow. The hero's cells are a canvas and draw their own
+   (components/landing/hero-cells.tsx); the instruments' LCD screens show nothing glowing. */
+.stamp-picture rect[fill='var(--ill-spot-strong)'] {
   filter: url(#sm-glow-fine);
 }
 

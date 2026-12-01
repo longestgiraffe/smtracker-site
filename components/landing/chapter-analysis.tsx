@@ -4,7 +4,7 @@
 // the screen recordings on it (Recording), the stack of five analysis prints with its arrows (AnalysisStack), and
 // the three cards of "From start to finish" (OverviewCards), each with a live demo from pipeline.tsx.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useMotionValue, useSpring, type Transition } from 'motion/react';
 import { motionTokens } from '@/lib/motion-tokens';
 import { FlipButton } from '@/components/landing/polaroid-back';
@@ -532,6 +532,8 @@ function Instrument({
         </span>
         <div className={`${palette} sm-screen relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-(--ill-ground)`}>
           {screen}
+          {/* the LCD's print grain, one fixed texture over the whole screen (.sm-screen-grain in app/global.css) */}
+          <span aria-hidden="true" className="sm-screen-grain pointer-events-none absolute inset-0" />
         </div>
         <div role="group" aria-label={keysLabel} className="mt-[4%] flex gap-[2%]">
           {keys}
@@ -550,7 +552,7 @@ function Instrument({
  * that drive it (Tracking: play or pause, slower, faster; Cell outlines: the four edits; Analyses: the three
  * analyses). Each plays on its own; a key pressed plays that one, then the rest follow in turn. In a row from tablet width, one under another on phones.
  */
-export function OverviewCards({ playing }: { playing: boolean }) {
+function OverviewCardsView({ playing }: { playing: boolean }) {
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
   // Stop: pause, and clear the tracks, so Play starts them afresh
@@ -628,3 +630,7 @@ export function OverviewCards({ playing }: { playing: boolean }) {
     </div>
   );
 }
+
+// Drawn again only when their own props change, not whenever the page around them re-renders (a section scrolling
+// into view, a key's light, a print turning), so a page-level update never redoes their work.
+export const OverviewCards = memo(OverviewCardsView);

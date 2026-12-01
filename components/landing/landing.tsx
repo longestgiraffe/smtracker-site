@@ -18,7 +18,7 @@ import { links } from '@/lib/shared';
 import { Logo } from '@/components/logo';
 import { AppleMark, DownloadButtons, useInstallerLinks, usePlatform, WindowsMark } from '@/components/landing/downloads';
 import { HeroCells } from '@/components/landing/hero-cells';
-import { CARD_H, CARD_LAYOUT, CARD_W, SOURCES, TracksPlay } from '@/components/landing/source-cards';
+import { CARD_H, CARD_LAYOUT, CARD_W, SOURCES } from '@/components/landing/source-cards';
 import { StampFace } from '@/components/landing/stamp';
 import { AnalysisStack, OverviewCards, Polaroid, Recording } from '@/components/landing/chapter-analysis';
 import { GeneratorBack, OutlinesBack, TrackingBack } from '@/components/landing/polaroid-back';
@@ -92,6 +92,19 @@ function useShown<T extends HTMLElement>() {
   return [ref, shown] as const;
 }
 
+/**
+ * `on`, but switched on only once it has stayed on for `ms`: a demo inside a picture that is still revealing waits
+ * for the reveal to finish, so the two never share the same frames. It switches off at once.
+ */
+function useSettled(on: boolean, ms: number) {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(on), on ? ms : 0);
+    return () => clearTimeout(id);
+  }, [on, ms]);
+  return on && settled;
+}
+
 /* ---------- a section: its words beside its picture ---------- */
 
 const h2Class = 'font-display text-[34px] leading-[38px] text-balance md:text-[40px] md:leading-[44px] lg:text-[52px] lg:leading-[56px]';
@@ -163,13 +176,9 @@ export function Landing() {
   const [overviewRef, overviewShown] = useShown<HTMLDivElement>();
   const [outlinesRef, outlinesShown] = useShown<HTMLDivElement>();
   const [analysisRef, analysisShown] = useShown<HTMLDivElement>();
+  // the instruments start once their picture has finished coming in (REVEAL.picture: 0.1 s after, 0.7 s long)
+  const overviewPlaying = useSettled(overviewShown, 850);
 
-  // the stamps' tracks draw themselves in the first time the stamps are seen, then stay
-  const [stampsSeen, setStampsSeen] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- latches the first sighting
-    if (stampsShown) setStampsSeen(true);
-  }, [stampsShown]);
 
   // the three prints: each turns over on its own
   const [trackingFlipped, setTrackingFlipped] = useState(false);
@@ -347,11 +356,11 @@ export function Landing() {
           </Words>
         }
         picture={
-          // the eight stamps, loose on the page, each at its own place and tilt, floating slowly
-          <TracksPlay.Provider value={stampsSeen}>
-            {/* the stamps leave an empty strip under them in their box: trimmed, so this section sits as close to
-                the next as the others do */}
-            <div className="relative -mb-[10%] aspect-[10/9] w-full">
+          // the eight stamps, loose on the page, each at its own place and tilt, floating slowly. They leave an empty
+          // strip under them in their box: trimmed, so this section sits as close to the next as the others do. They
+          // float only while on screen: scrolled away, the float holds where it is (.sm-stamps-still in
+          // app/global.css)
+            <div className={`relative -mb-[10%] aspect-[10/9] w-full ${stampsShown ? '' : 'sm-stamps-still'}`}>
               {SOURCES.map((s, i) => (
                 <div
                   key={s.name}
@@ -367,7 +376,6 @@ export function Landing() {
                 </div>
               ))}
             </div>
-          </TracksPlay.Provider>
         }
       />
 
@@ -383,7 +391,7 @@ export function Landing() {
           </Reveal>
           <div ref={overviewRef}>
             <Reveal kind="picture">
-              <OverviewCards playing={overviewShown && !reduce} />
+              <OverviewCards playing={overviewPlaying && !reduce} />
             </Reveal>
           </div>
         </div>

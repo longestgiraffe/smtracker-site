@@ -6,7 +6,7 @@
 // a stamp's value), and the tracker's name reversed out of a band of the ink along the bottom. On the page each lies
 // tilted and floats slowly (CARD_LAYOUT; still under reduced motion).
 
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { CARD_LAYOUT, Picture, type Source } from '@/components/landing/source-cards';
 
 // The series' inks, one a stamp, in the order the stamps lie (two rows of four, so no ink sits beside or above its
@@ -14,7 +14,7 @@ import { CARD_LAYOUT, Picture, type Source } from '@/components/landing/source-c
 // a little warm, as ink is once it has soaked into the paper and aged, not a screen's clean colors.
 const STAMP_INKS = ['#34496a', '#b0503a', '#3a5a4b', '#6a4459', '#a3803a', '#3a6869', '#77513a', '#55496f'];
 
-export function StampFace({ s, i, float = false }: { s: Source; i: number; float?: boolean }) {
+function StampFaceView({ s, i, float = false }: { s: Source; i: number; float?: boolean }) {
   const l = CARD_LAYOUT[i];
   return (
     <div
@@ -69,3 +69,7 @@ export function StampFace({ s, i, float = false }: { s: Source; i: number; float
     </div>
   );
 }
+
+// Drawn again only when their own props change, not whenever the page around them re-renders (a section scrolling
+// into view, a key's light, a print turning), so a page-level update never redoes their work.
+export const StampFace = memo(StampFaceView);
