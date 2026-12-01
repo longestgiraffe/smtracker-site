@@ -25,7 +25,7 @@ const ioskeleyMono = localFont({
   variable: '--font-ioskeley-mono',
 });
 
-// only for the footer's column labels: Oswald (The Oswald Project Authors, SIL OFL 1.1, app/fonts/oswald/LICENSE.txt),
+// for the footer's column labels and the tracker stamps' names: Oswald (The Oswald Project Authors, SIL OFL 1.1, app/fonts/oswald/LICENSE.txt),
 // the variable font from Google Fonts' repository, weights 200 to 700, cut to the letters and the space (11 KB); not
 // preloaded, as nothing above the fold uses it. (Bebas Neue, tried before it, stays in app/fonts/bebas-neue, unused.)
 const oswald = localFont({

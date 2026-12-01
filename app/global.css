@@ -164,7 +164,7 @@
   --font-display: var(--font-inter), 'Inter Extended', ui-sans-serif, system-ui, sans-serif;
   /* the tracker-card names on the landing page only; not part of the design system's type */
   --font-card: var(--font-ioskeley-mono), var(--font-geist-mono), ui-monospace, monospace;
-  /* the footer's column labels only (app/(home)/page.tsx) */
+  /* the footer's column labels (app/(home)/page.tsx) and the tracker stamps' names (components/landing/stamp.tsx) */
   --font-label: var(--font-oswald), var(--font-inter), ui-sans-serif, sans-serif;
 
   --color-emission-50: var(--emission-50);
@@ -607,8 +607,8 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
 
 /* The landing page's stage cards ("From start to finish"). Gray means images: Tracking and Cell outlines work on the
    microscope's images, so their demos are the hero's phase-contrast image, camera pixels and all, with the data in
-   the hero's orange. Blue means numbers: Analyses is a blueprint in the tracker stamps' ink,
-   pale line work and white curves on the solid blue. The landing page is always light. */
+   the hero's orange. An LCD means numbers: Analyses is a pocket console's readout, as the tracker stamps are,
+   near-black figures on pale olive. The landing page is always light. */
 .ink-tracking {
   /* the hero's microscope image (components/landing/hero-cells.tsx): its molecules' light and orange tracks */
   --ill-ground: #c7c7c7; --ill-grid: #3a3a3a; --ill-ink: #2b2b2b;
@@ -621,8 +621,10 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   --ill-spot: #ffffff; --ill-spot-strong: #ffffff; --ill-paper: #ffffff;
 }
 .ink-analysis {
-  --ill-ground: #333ad5; --ill-grid: #444bdb; --ill-fill: #4148da; --ill-line: #c6c8f8; --ill-ink: #e0e2fb;
-  --ill-track: #ffffff; --ill-spot: #a0a4f2; --ill-spot-strong: #ffffff; --ill-paper: #4148da;
+  /* an LCD readout, as on a pocket game console: a plain pale olive ground and figures in near-black segments; the
+     same screen as the tracker stamps' */
+  --ill-ground: #b3bba3; --ill-grid: #a5ae95; --ill-fill: #a9b298; --ill-line: #1f251b; --ill-ink: #1f251b;
+  --ill-track: #1f251b; --ill-spot: #4a5242; --ill-spot-strong: #1f251b; --ill-paper: #a9b298;
 }
 
 /* The title page's scroll prompt says "Swipe" where the main input is a finger (phones, tablets used by touch) and
@@ -797,22 +799,33 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   filter: url(#sm-glow-fine);
 }
 
-/* The tracker stamps, printed in one blue ink: the picture a dark field of the ink, its line work pale, and the
-   molecules and tracks near-white light on it (fluorescence as it looks: bright points on a dark field); the names
-   and numbers in the same ink (components/landing/stamp.tsx). */
+/* The tracker stamps, as a definitive series of the 1950s–70s Japanese kind: each stamp printed in one ink of its
+   own (--stamp-ink, set per stamp in components/landing/stamp.tsx), deep and a little dusty, on the page's white
+   print paper. The picture a solid field of the ink, its line work a pale tint of it, and the molecules and tracks
+   the paper's light (fluorescence as it looks: bright points on a dark field); the name and number in the same ink,
+   a shade deeper so the lighter inks still read as text. */
 .stamp-blue {
-  --print-ink: #2a32c3;
-  --print-ink-soft: #5c61ce;
+  --stamp-paper: #fbfaf6;
+  --print-ink: color-mix(in srgb, var(--stamp-ink) 82%, #1a1a1a);
+  --print-ink-soft: color-mix(in srgb, var(--stamp-ink) 70%, #6b6b6b);
+}
+/* the stamp's block of ink, its edge softened by the sm-ink-edge filter (components/illustration-filters.tsx) */
+.sm-ink-block {
+  /* the field engraved in fine parallel lines, a shade paler than the ink, sized to the stamp */
+  background:
+    repeating-linear-gradient(60deg, var(--ill-grid) 0 1.1cqw, transparent 1.1cqw 3.6cqw),
+    var(--stamp-ink);
+  filter: url(#sm-ink-edge);
 }
 .ill-stamp {
-  --ill-ground: #333ad5;
-  --ill-grid: #444bdb;
-  --ill-fill: #4148da;
-  --ill-line: #c6c8f8;
-  --ill-track: #f2f3ff;
-  --ill-spot: #a0a4f2;
+  --ill-ground: var(--stamp-ink);
+  --ill-grid: color-mix(in srgb, var(--stamp-ink) 88%, #ffffff);
+  --ill-fill: color-mix(in srgb, var(--stamp-ink) 90%, #ffffff);
+  --ill-line: color-mix(in srgb, var(--stamp-ink) 25%, #ffffff);
+  --ill-track: #f7f7f3;
+  --ill-spot: color-mix(in srgb, var(--stamp-ink) 45%, #ffffff);
   --ill-spot-strong: #ffffff;
-  --ill-paper: #4148da;
+  --ill-paper: color-mix(in srgb, var(--stamp-ink) 90%, #ffffff);
 }
 
 /* The tracker cards' postage-stamp edge (components/landing/stamp.tsx). A grid of round holes, tiled to fit the edge

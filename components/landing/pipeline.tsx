@@ -544,7 +544,7 @@ function Msd() {
 // Spatial map: the averaged cell, 3 : 1, its jumps binned; densest along its middle, thinning toward the edge, even
 // along its length (the print's Condition 1, all jumps). Each bin's light comes in as its jumps land.
 const MAP = { x: 22, y: 30, w: 156, h: 52, cols: 39, rows: 13 };
-const MAP_LUT = ['var(--ill-fill)', '#5a60dd', '#7f84e6', '#a6a9ef', '#cfd1f8', '#ffffff'];
+const MAP_LUT = [0, 20, 40, 60, 80, 100].map((k) => (k ? `color-mix(in srgb, var(--ill-line) ${k}%, var(--ill-fill))` : 'var(--ill-fill)'));
 const MAP_BINS = (() => {
   const out: { x: number; y: number; k: number; at: number }[] = [];
   const bw = MAP.w / MAP.cols;

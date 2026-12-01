@@ -57,6 +57,8 @@ export const CARD_H = 30; // % of its height (the cards are about 3 : 4)
 
 type Pt = [number, number];
 const S = 40; // the picture's own units, 40 × 40
+// on a stamp the drawing is set in a little from its square's edge (82 %, centered), clear of the ink's edge
+const BODY = `translate(${S * 0.09} ${S * 0.09}) scale(0.82)`;
 
 // How each stamp was inked, as if each were its own pull of the press: `grain` sets how much the drawing's light
 // breaks into dots of ink (higher, toward -4.6, is more dots: a heavier inking), `spread` how far its edges wander.
@@ -132,8 +134,9 @@ function Track({ pts, t, d, dashed = false, thin = false }: { pts: Pt[]; t: numb
   );
 }
 
-const Cell = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => (
-  <rect x={x} y={y} width={w} height={h} rx={Math.min(w, h) / 2} fill="var(--ill-fill)" stroke="var(--ill-line)" strokeWidth="0.8" />
+/** a cell, its body shaded in engraved lines (the stamp's `shade` pattern) inside a fine outline */
+const Cell = ({ x, y, w, h, shade }: { x: number; y: number; w: number; h: number; shade: string }) => (
+  <rect x={x} y={y} width={w} height={h} rx={Math.min(w, h) / 2} fill={`url(#${shade})`} stroke="var(--ill-line)" strokeWidth="0.8" />
 );
 
 // every picture, computed once
@@ -170,6 +173,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
   const t = 1.1 + (i % 3) * 0.2; // each picture draws on its own beat, just after its card has arrived
   const d = 1.05 + i * 0.08; // after its stamp has been dealt and landed (DEAL in chapter-analysis.tsx)
   const last = (pts: Pt[]) => pts[pts.length - 1];
+  const shade = `sm-shade-${i}`;
   let body: ReactNode = null;
   switch (kind) {
     case 'free':
@@ -217,7 +221,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
     case 'directed':
       body = (
         <>
-          <Cell x={3} y={10} w={34} h={20} />
+          <Cell x={3} y={10} w={34} h={20} shade={shade} />
           <Track pts={directed.map(([x, y]): Pt => [x, clampTo(y, 13, 27)])} t={t} d={d} />
           <Spot at={[last(directed)[0], clampTo(last(directed)[1], 13, 27)]} big />
         </>
@@ -226,7 +230,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
     case 'confined':
       body = (
         <>
-          <Cell x={6} y={9} w={28} h={22} />
+          <Cell x={6} y={9} w={28} h={22} shade={shade} />
           <Track pts={confined} t={t} d={d} thin />
           <Spot at={last(confined)} big />
         </>
@@ -246,7 +250,7 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
       // a small table of numbers: the columns your file has, named in format.json
       body = (
         <g fill="none" stroke="var(--ill-line)" strokeWidth="0.8">
-          <rect x="7" y="8" width="26" height="24" rx="2" fill="var(--ill-paper)" />
+          <rect x="7" y="8" width="26" height="24" rx="2" fill={`url(#${shade})`} />
           <path d="M7 14H33M7 20H33M7 26H33M15.5 8V32M24.5 8V32" />
           <path d="M9 11H13.5M18 11H22.5M27 11H31" stroke="var(--ill-track)" strokeWidth="1.2" strokeLinecap="round" />
         </g>
@@ -254,10 +258,16 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
       break;
   }
   return (
-    <svg viewBox={`0 0 ${S} ${S}`} aria-hidden="true" className="block size-full">
+    // The drawing is fitted to the stamp's width and centered, never cropped, and drawn a little smaller than its
+    // square (BODY), so nothing reaches the ink's edge or the number; the field behind it is the stamp's block of
+    // ink, engraved, which fills the whole design.
+    <svg viewBox={`0 0 ${S} ${S}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" className="block size-full overflow-visible">
       <defs>
-        <pattern id={`sm-px-${i}`} width="4" height="4" patternUnits="userSpaceOnUse">
-          <path d="M4 0V4M0 4H4" fill="none" stroke="var(--ill-grid)" strokeWidth="0.25" />
+        {/* engraved, as old stamps are: the cells' bodies shaded in close lines, a pale tint of the ink, across the
+            field's own (the field and its lines are the stamp's block of ink, .sm-ink-block in app/global.css) */}
+        <pattern id={`sm-shade-${i}`} width="1.1" height="1.1" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+          <rect width="1.1" height="1.1" fill="var(--ill-fill)" />
+          <path d="M0 0.55H1.1" fill="none" stroke="var(--ill-spot)" strokeWidth="0.35" />
         </pattern>
         {/* A one-ink print (about 4 screen pixels a unit). The blue field stays solid; the light parts (lines,
             tracks, molecules) break into fine dots of the ink, as light does through a print screen, and their
@@ -276,10 +286,10 @@ export function Picture({ kind, i }: { kind: Kind; i: number }) {
           </feMerge>
         </filter>
       </defs>
-      <rect width={S} height={S} fill="var(--ill-ground)" />
-      <rect width={S} height={S} fill={`url(#sm-px-${i})`} />
       {/* printed, not rendered: the drawing's light breaks into dots of the ink, the field stays solid */}
-      <g filter={`url(#sm-print-${i})`}>{body}</g>
+      <g transform={BODY}>
+        <g filter={`url(#sm-print-${i})`}>{body}</g>
+      </g>
     </svg>
   );
 }

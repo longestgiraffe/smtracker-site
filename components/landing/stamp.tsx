@@ -1,11 +1,18 @@
 'use client';
 
-// The tracker cards of "Tracks from any tracker", as postage stamps: a perforated paper edge (.sm-stamp in app/global.css), a
-// hairline frame inside it, the picture in ink, and the tracker's name with its number in the series underneath. On
-// the page each lies tilted and floats slowly, as the cards did (CARD_LAYOUT; still under reduced motion).
+// The tracker cards of "Tracks from any tracker", as postage stamps: a perforated paper edge (.sm-stamp in
+// app/global.css), a thin margin of white paper, and the design printed in one ink almost to the perforations, as
+// a stamp's is: an engraved picture, the stamp's number large in the top corner (as
+// a stamp's value), and the tracker's name reversed out of a band of the ink along the bottom. On the page each lies
+// tilted and floats slowly (CARD_LAYOUT; still under reduced motion).
 
 import type { CSSProperties } from 'react';
 import { CARD_LAYOUT, Picture, type Source } from '@/components/landing/source-cards';
+
+// The series' inks, one a stamp, in the order the stamps lie (two rows of four, so no ink sits beside or above its
+// own): indigo, brick red, green and plum along the top; mustard, teal, brown and violet along the bottom. Muted and
+// a little warm, as ink is once it has soaked into the paper and aged, not a screen's clean colors.
+const STAMP_INKS = ['#34496a', '#b0503a', '#3a5a4b', '#6a4459', '#a3803a', '#3a6869', '#77513a', '#55496f'];
 
 export function StampFace({ s, i, float = false }: { s: Source; i: number; float?: boolean }) {
   const l = CARD_LAYOUT[i];
@@ -25,23 +32,36 @@ export function StampFace({ s, i, float = false }: { s: Source; i: number; float
           : undefined
       }
     >
-      <div className="sm-stamp stamp-blue @container size-full">
-        <div className="flex size-full flex-col border border-(--print-edge) px-[7%] pt-[6%] pb-[5%] @max-[3rem]:px-[2%]">
-          {/* under 48 px inside (the smallest phones) a stamp keeps only its name: the picture would be a speck */}
-          <div className="ill-ink ill-stamp stamp-picture aspect-square w-full overflow-hidden @max-[3rem]:hidden">
-            <Picture kind={s.kind} i={i} />
-          </div>
-          <div className="mt-auto flex flex-col items-center pt-[5%] text-center @max-[3rem]:my-auto @max-[3rem]:pt-0">
-            {/* the full name where it fits on one or two lines; the short one for the long names, and on phones */}
-            <span className="font-display text-[clamp(11px,10cqw,22px)] leading-tight text-(--print-ink) @max-[6.5rem]:hidden">
-              {s.tag && s.name.length > 16 ? s.tag : s.name}
-            </span>
-            <span className="hidden font-display text-[11px] leading-tight text-(--print-ink) @max-[6.5rem]:inline @max-[3rem]:text-[clamp(8.5px,16cqw,10px)] @max-[3rem]:whitespace-nowrap">
-              {s.tag ?? s.name}
-            </span>
-            {/* the number only where there is room for it and the picture (from 104 px wide) */}
-            <span className="mt-[2%] font-card text-[clamp(10px,4.6cqw,11px)] tracking-[0.1em] text-(--print-ink-soft) uppercase @max-[6.5rem]:hidden">
-              No. {String(i + 1).padStart(2, '0')}
+      <div
+        className="sm-stamp stamp-blue @container size-full"
+        style={{ '--stamp-ink': STAMP_INKS[i % STAMP_INKS.length] } as CSSProperties}
+      >
+        {/* the white margin, then the design in the stamp's ink */}
+        <div className="size-full p-[4%]">
+          <div className="ill-ink ill-stamp relative isolate flex size-full flex-col">
+            {/* the block of ink, its edge a little soft where it spread into the paper */}
+            <span aria-hidden="true" className="sm-ink-block absolute inset-0 -z-10" />
+            {/* under 48 px inside (the smallest phones) a stamp keeps only its name: the picture would be a speck */}
+            <div className="stamp-picture min-h-0 flex-1 overflow-hidden @max-[3rem]:hidden">
+              <Picture kind={s.kind} i={i} />
+            </div>
+            {/* the name, reversed out of the ink in a condensed face set tight, as old stamps' lettering is (Oswald,
+                which the footer's labels use too); the full name where it fits, the short one for the longest name
+                and on phones */}
+            <div className="flex items-center justify-center px-[6%] pt-[3%] pb-[9%] text-center text-(--stamp-paper) @max-[3rem]:my-auto @max-[3rem]:p-[4%]">
+              <span className="font-label text-[clamp(11.5px,calc(10.5cqw+0.5px),22.5px)] leading-[1.1] font-medium tracking-[-0.005em] @max-[6.5rem]:hidden">
+                {s.tag && s.name.length > 18 ? s.tag : s.name}
+              </span>
+              <span className="hidden font-label text-[clamp(9.5px,calc(14cqw+0.5px),12.5px)] leading-[1.1] font-medium tracking-[-0.005em] @max-[6.5rem]:inline @max-[3rem]:text-[clamp(8.5px,16cqw,10px)] @max-[3rem]:whitespace-nowrap">
+                {s.tag ?? s.name}
+              </span>
+            </div>
+            {/* the number, large in the top corner as a stamp's value (only where there is room, from 104 px wide) */}
+            <span
+              aria-hidden="true"
+              className="absolute top-[4%] right-[7%] font-display text-[clamp(11.5px,calc(12cqw-0.5px),25.5px)] leading-none tracking-[-0.06em] text-(--stamp-paper) tabular-nums @max-[6.5rem]:hidden"
+            >
+              {String(i + 1).padStart(2, '0')}
             </span>
           </div>
         </div>
