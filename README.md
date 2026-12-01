@@ -1,7 +1,8 @@
 # SMTracker website
 
 The website of [SMTracker 3](https://github.com/longestgiraffe/smtracker), single-molecule tracking analysis for
-bacteria, from raw movies to diffusive-state fractions, made by AG Graumann in Marburg. It has two parts:
+bacteria, from raw movies to diffusive-state fractions, made by AG Graumann at SYNMIKRO, the Center for Synthetic
+Microbiology, University of Marburg. It has two parts:
 
 - **The landing page** (`/`): what SMTracker does, with live demos, and the downloads.
 - **The manual** (`/docs`): how to use every window of the program, built with [Fumadocs](https://fumadocs.dev).
@@ -101,7 +102,7 @@ its own Node 24.
 
 ## Credits
 
-SMTracker 3 is developed in AG Graumann, Marburg; see [its repository](https://github.com/longestgiraffe/smtracker)
+SMTracker 3 is developed by AG Graumann at SYNMIKRO, the Center for Synthetic Microbiology, University of Marburg; see [its repository](https://github.com/longestgiraffe/smtracker)
 for the program, its license (GPL-3.0-or-later) and how to cite it. The fonts are used under their own licenses,
 each beside its font in `app/fonts/` (Inter, Oswald, Allo, Ioskeley Mono and Bebas Neue, all under the SIL Open
 Font License); Geist Mono comes from Google Fonts, under the same license.
