@@ -573,7 +573,7 @@ function Instrument({
  * that drive it (Tracking: play or pause, slower, faster; Cell outlines: the four edits; Analyses: the three
  * analyses). Each plays on its own; a key pressed plays that one, then the rest follow in turn. In a row from tablet width, one under another on phones.
  */
-function OverviewCardsView({ playing }: { playing: boolean }) {
+function OverviewCardsView({ playing, still = false }: { playing: boolean; still?: boolean }) {
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
   // Stop: pause, and clear the tracks, so Play starts them afresh
@@ -625,7 +625,7 @@ function OverviewCardsView({ playing }: { playing: boolean }) {
         line={OVERVIEW[1].line}
         palette="ink-lcd"
         keysLabel="Outline edits"
-        screen={<OutlinesDemo key={edit.press} playing={playing} from={edit.from} onShow={onEdit} label={false} />}
+        screen={<OutlinesDemo key={edit.press} playing={playing} still={still} from={edit.from} onShow={onEdit} label={false} />}
         keys={OUTLINE_OPS.map((o, i) => (
           <Key key={o.op} icon={KeyIcon[o.op]} on={editShown === i} onClick={() => setEdit((e) => ({ from: i, press: e.press + 1 }))}>
             {o.name}
@@ -637,7 +637,7 @@ function OverviewCardsView({ playing }: { playing: boolean }) {
         line={OVERVIEW[2].line}
         palette="ink-lcd"
         keysLabel="Analyses"
-        screen={<AnalysisDemo key={analysis.press} playing={playing} from={analysis.from} onShow={onAnalysis} label={false} />}
+        screen={<AnalysisDemo key={analysis.press} playing={playing} still={still} from={analysis.from} onShow={onAnalysis} label={false} />}
         keys={(['SQD', 'MSD', 'Spatial Map'] as const).map((name, i) => (
           <Key key={name} icon={[KeyIcon.sqd, KeyIcon.msd, KeyIcon.spatialMap][i]} on={analysisShown === i} onClick={() => setAnalysis((a) => ({ from: i, press: a.press + 1 }))} label={CHART_NAMES[i]}>
             {name}
