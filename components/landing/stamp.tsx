@@ -2,8 +2,9 @@
 
 // The tracker cards of "Tracks from any tracker", as postage stamps: a perforated paper edge (.sm-stamp in
 // app/global.css), a thin margin of white paper, and the design printed in one ink almost to the perforations, as
-// a stamp's is: an engraved picture, the stamp's number large in the top corner (as
-// a stamp's value), and the tracker's name reversed out of a band of the ink along the bottom. On the page each lies
+// a stamp's is: an engraved picture, the stamp's number large in the top-left corner (as a stamp's value) and
+// the maker up its right edge; and under the ink, on a wider strip of bare paper, the tracker's name in the
+// stamp's own ink, as the West German definitives of the 1970s carry their captions. On the page each lies
 // tilted and floats slowly (CARD_LAYOUT; still under reduced motion).
 
 import { memo, useSyncExternalStore, type CSSProperties } from 'react';
@@ -52,32 +53,43 @@ function StampFaceView({ s, i, float = false }: { s: Source; i: number; float?: 
         className="sm-stamp stamp-blue @container size-full"
         style={{ '--stamp-ink': STAMP_INKS[i % STAMP_INKS.length] } as CSSProperties}
       >
-        {/* the white margin, then the design in the stamp's ink */}
-        <div className="size-full p-[4%]">
-          <div className="ill-ink ill-stamp relative isolate flex size-full flex-col">
+        {/* the white margin, then the design in the stamp's ink, and under it a wider strip of bare paper with the
+            stamp's caption, as the definitive series of the 1970s print theirs */}
+        <div className="flex size-full flex-col px-[4%] pt-[4%]">
+          <div className="ill-ink ill-stamp relative isolate min-h-0 flex-1">
             {/* the block of ink, its edge a little soft where it spread into the paper */}
             <span aria-hidden="true" className="sm-ink-block absolute inset-0 -z-10" />
-            {/* under 48 px inside (the smallest phones) a stamp keeps only its name: the picture would be a speck */}
-            <div className="stamp-picture min-h-0 flex-1 overflow-hidden @max-[3rem]:hidden">
+            {/* under 48 px inside (the smallest phones) the block keeps no picture: it would be a speck */}
+            {/* (set in from the right, where the maker runs up the edge, and below the number, as those stamps keep
+                their pictures clear of their lettering) */}
+            <div className="stamp-picture size-full overflow-hidden pt-[13%] pr-[14%] pb-[3%] pl-[3%] @max-[6.5rem]:p-[4%] @max-[3rem]:hidden">
               <Picture kind={s.kind} i={i} baked={drawLive ? undefined : FACES[i].src} />
             </div>
-            {/* the name, reversed out of the ink in a condensed face set tight, as old stamps' lettering is (Oswald,
-                which the footer's labels use too); the full name where it fits, the short one for the longest name
-                and on phones */}
-            <div className="flex items-center justify-center px-[6%] pt-[3%] pb-[9%] text-center text-(--stamp-paper) @max-[3rem]:my-auto @max-[3rem]:p-[4%]">
-              <span className="font-label text-[clamp(11.5px,calc(10.5cqw+0.5px),22.5px)] leading-[1.1] font-medium tracking-[-0.005em] @max-[6.5rem]:hidden">
-                {s.tag && s.name.length > 18 ? s.tag : s.name}
-              </span>
-              <span className="hidden font-label text-[clamp(9.5px,calc(14cqw+0.5px),12.5px)] leading-[1.1] font-medium tracking-[-0.005em] @max-[6.5rem]:inline @max-[3rem]:text-[clamp(8.5px,16cqw,10px)] @max-[3rem]:whitespace-nowrap">
-                {s.tag ?? s.name}
-              </span>
-            </div>
-            {/* the number, large in the top corner as a stamp's value (only where there is room, from 104 px wide) */}
+            {/* the number, large in the top-left corner as a stamp's value, reversed out of the ink (from 104 px wide) */}
             <span
               aria-hidden="true"
-              className="absolute top-[4%] right-[7%] font-display text-[clamp(11.5px,calc(12cqw-0.5px),25.5px)] leading-none tracking-[-0.06em] text-(--stamp-paper) tabular-nums @max-[6.5rem]:hidden"
+              className="absolute top-[4%] left-[7%] font-display text-[clamp(11.5px,calc(12cqw-0.5px),25.5px)] leading-none tracking-[-0.06em] text-(--stamp-paper) tabular-nums @max-[6.5rem]:hidden"
             >
               {String(i + 1).padStart(2, '0')}
+            </span>
+            {/* the maker, up the right edge in small capitals, reversed out of the ink (from 104 px wide) */}
+            <span
+              aria-hidden="true"
+              className="absolute right-[5%] bottom-[5%] font-label text-[clamp(9px,6.2cqw,13px)] leading-none font-medium tracking-[0.08em] text-(--stamp-paper) uppercase [writing-mode:vertical-rl] rotate-180 @max-[6.5rem]:hidden"
+            >
+              SMTracker 3
+            </span>
+          </div>
+          {/* the caption, on a thin strip of bare paper under the ink, set from its left edge as those stamps set theirs, in
+              the stamp's own ink, in a condensed face set tight, as old
+              stamps' lettering is (Oswald, which the footer's labels use too); the full name where it fits, the short
+              one for the longest name and on phones */}
+          <div className="flex items-center justify-start pt-[2.5%] pb-[3.5%] text-left text-(--print-ink) @max-[6.5rem]:py-[5%]">
+            <span className="font-label text-[clamp(11px,calc(10cqw+0.5px),22px)] leading-[1.1] font-medium tracking-[-0.005em] @max-[6.5rem]:hidden">
+              {s.tag && s.name.length > 18 ? s.tag : s.name}
+            </span>
+            <span className="hidden font-label text-[clamp(10px,calc(14.5cqw+0.5px),13.5px)] leading-[1.1] font-medium tracking-[-0.005em] @max-[6.5rem]:inline @max-[3rem]:text-[clamp(8.5px,16cqw,10px)] @max-[3rem]:whitespace-nowrap">
+              {s.tag ?? s.name}
             </span>
           </div>
         </div>
