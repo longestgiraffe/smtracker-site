@@ -5,7 +5,8 @@
 // the three cards of "From start to finish" (OverviewCards), each with a live demo from pipeline.tsx.
 
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { motion, useMotionValue, useSpring, type Transition } from 'motion/react';
+import { useMotionValue, useSpring, type Transition } from 'motion/react';
+import * as m from 'motion/react-m';
 import { motionTokens } from '@/lib/motion-tokens';
 import { FlipButton } from '@/components/landing/polaroid-back';
 // a real recording of SMTracker 3's outline editing (macOS): the tool row, the image and the status line, cut from
@@ -165,20 +166,20 @@ export function Polaroid({
     >
       {/* the settle: it arrives 4° more tilted and a little larger, then eases onto the page as its shadow
           tightens. Leaving, it lifts back the same way while the panel zooms out, ready to land again. */}
-      <motion.div
+      <m.div
         initial={false}
         animate={landed ? { rotate: 0, scale: 1 } : { rotate: tilt * 2, scale: 1.04 }}
         transition={settle}
         className="[transform-style:preserve-3d]"
       >
-        <motion.div style={{ rotateX, rotateY, rotateZ: tilt }} className="[transform-style:preserve-3d]">
-          <motion.div
+        <m.div style={{ rotateX, rotateY, rotateZ: tilt }} className="[transform-style:preserve-3d]">
+          <m.div
             initial={false}
             animate={{ rotateY: shown ? 180 : 0 }}
             transition={reduce ? { duration: 0 } : FLIP}
             className="relative [transform-style:preserve-3d]"
           >
-            <motion.figure
+            <m.figure
               inert={shown}
               initial={false}
               animate={{ boxShadow: landed ? RESTING : LIFTED }}
@@ -198,9 +199,9 @@ export function Polaroid({
                   {caption}
                 </figcaption>
               )}
-            </motion.figure>
+            </m.figure>
             {back != null ? (
-              <motion.div
+              <m.div
                 inert={!shown}
                 initial={false}
                 animate={{ opacity: shown ? 1 : 0 }}
@@ -215,11 +216,11 @@ export function Polaroid({
                     Flip back
                   </FlipButton>
                 </div>
-              </motion.div>
+              </m.div>
             ) : null}
-          </motion.div>
-        </motion.div>
-      </motion.div>
+          </m.div>
+        </m.div>
+      </m.div>
     </div>
   );
 }
@@ -372,7 +373,7 @@ export function AnalysisStack({
           // its layer: the moving print stays over the pile (next) or behind it (previous) until it is unseen
           const z = moving && !shown.turned ? (shown.way === 1 ? n + 1 : 0) : n - depth;
           return (
-            <motion.div
+            <m.div
               key={a.label}
               inert={depth !== 0}
               initial={false}
@@ -410,7 +411,7 @@ export function AnalysisStack({
               >
                 <PrintPicture src={a.front} alt={a.frontAlt} />
               </Polaroid>
-            </motion.div>
+            </m.div>
           );
         })}
       </div>
