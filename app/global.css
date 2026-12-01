@@ -605,24 +605,11 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
   --ill-paper: #ffffff;
 }
 
-/* The landing page's stage cards ("From start to finish"). Gray means images: Tracking and Cell outlines work on the
-   microscope's images, so their demos are the hero's phase-contrast image, camera pixels and all, with the data in
-   the hero's orange. An LCD means numbers: Analyses is a pocket console's readout, as the tracker stamps are,
-   near-black figures on pale olive. The landing page is always light. */
-.ink-tracking {
-  /* the hero's microscope image (components/landing/hero-cells.tsx): its molecules' light and orange tracks */
-  --ill-ground: #c7c7c7; --ill-grid: #3a3a3a; --ill-ink: #2b2b2b;
-  --ill-track: #ff7a45; --ill-spot: #b8b8b8; --ill-spot-strong: #ffffff;
-}
-.ink-outlines {
-  /* the cells a still phase-contrast image (components/landing/phase-image.tsx); the outline in the app's own colors,
-     set per edit (components/landing/pipeline.tsx, EDIT_COLOR); white handles, a white glow on the halves picked */
-  --ill-ground: #c7c7c7; --ill-ink: #2b2b2b;
-  --ill-spot: #ffffff; --ill-spot-strong: #ffffff; --ill-paper: #ffffff;
-}
-.ink-analysis {
-  /* an LCD readout, as on a pocket game console: a plain pale olive ground and figures in near-black segments; the
-     same screen as the tracker stamps' */
+/* The landing page's stage cards ("From start to finish"): three instruments of one family, each screen an LCD
+   readout, as on a pocket game console: a plain pale olive ground, the cells a slightly darker fill, and everything
+   else (edges, outlines, molecules, tracks, figures) in one near-black ink. The microscope itself, in phase contrast,
+   stays on the title page. The landing page is always light. */
+.ink-lcd {
   --ill-ground: #b3bba3; --ill-grid: #a5ae95; --ill-fill: #a9b298; --ill-line: #1f251b; --ill-ink: #1f251b;
   --ill-track: #1f251b; --ill-spot: #4a5242; --ill-spot-strong: #1f251b; --ill-paper: #a9b298;
 }

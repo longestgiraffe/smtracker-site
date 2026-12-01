@@ -122,6 +122,7 @@ function palette(el?: Element | null) {
   // each molecule's glow: its brightest color, faded out (a point-spread function seen as light)
   const glow = hexRgb(strong).join(',');
   return {
+    ground: v('--ill-ground', '#ffffff'),
     fill,
     line: v('--ill-line', '#5f8412'),
     track,
@@ -148,6 +149,7 @@ export function HeroCells({
   fade = true,
   speed = 1,
   rewind = 0,
+  lcd = false,
 }: {
   paused?: boolean;
   field?: Field;
@@ -157,6 +159,9 @@ export function HeroCells({
   speed?: number;
   /** changed to clear the tracks (an instrument's Stop key), so they start afresh */
   rewind?: number;
+  /** drawn as an instrument's LCD readout, not a microscope image: the cells as plain shapes in the screen's ink,
+   * the molecules as solid dots trailing their tracks (the "From start to finish" Tracking instrument) */
+  lcd?: boolean;
 }) {
   const reduce = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -191,12 +196,34 @@ export function HeroCells({
     const light = new Float32Array(FC * FR);
     let t = 0; // seconds of movie
 
+    // the LCD readout's grain, as the other screens' (pipeline.tsx, ScreenPrint): fine dots of the screen's ground
+    // scattered over everything drawn, a fixed texture of the screen the figures move under
+    const grainDots = document.createElement('canvas');
+    const paintGrain = () => {
+      const unit = 1.3 * (window.devicePixelRatio || 1); // a dot about 1.3 screen pixels, as on the other screens
+      const gw = Math.max(1, Math.ceil(canvas.width / unit));
+      const gh = Math.max(1, Math.ceil(canvas.height / unit));
+      grainDots.width = gw;
+      grainDots.height = gh;
+      const gctx = grainDots.getContext('2d')!;
+      const dots = gctx.createImageData(gw, gh);
+      const [r, g, b] = hexRgb(colors.ground);
+      for (let k = 0; k < gw * gh; k++) {
+        const a = Math.min(1, Math.max(0, (Math.random() - 0.8) * 6));
+        dots.data[k * 4] = r;
+        dots.data[k * 4 + 1] = g;
+        dots.data[k * 4 + 2] = b;
+        dots.data[k * 4 + 3] = Math.round(a * 255);
+      }
+      gctx.putImageData(dots, 0, 0);
+    };
     const size = () => {
       const w = canvas.clientWidth;
       px = w / COLS;
       const dpr = window.devicePixelRatio || 1;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(px * ROWS * dpr);
+      if (lcd) paintGrain();
       canvas.style.height = `${px * ROWS}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
@@ -310,7 +337,54 @@ export function HeroCells({
       ictx.putImageData(pixels, 0, 0);
       rendered = t;
     };
+    // the LCD readout: on the screen's own ground (the canvas is clear), each cell a pale fill inside a fine dark
+    // edge, each molecule a solid dot of the ink trailing its track, nothing glowing
+    const readout = () => {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const c of CELLS) {
+        const p = pose(c);
+        ctx.save();
+        ctx.translate(p.cx * px, p.cy * px);
+        ctx.rotate(p.ang);
+        ctx.beginPath();
+        ctx.roundRect((-c.len / 2) * px, (-c.w / 2) * px, c.len * px, c.w * px, (c.w / 2) * px);
+        ctx.fillStyle = colors.fill;
+        ctx.fill();
+        ctx.strokeStyle = colors.line;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (const m of mols) {
+        ctx.strokeStyle = colors.track;
+        ctx.lineWidth = 1.25;
+        for (let k = 1; k < m.tail.length; k++) {
+          ctx.globalAlpha = (k / m.tail.length) * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(m.tail[k - 1][0] * px, m.tail[k - 1][1] * px);
+          ctx.lineTo(m.tail[k][0] * px, m.tail[k][1] * px);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        const [x, y] = toCamera(m);
+        ctx.fillStyle = colors.track;
+        ctx.beginPath();
+        ctx.arc(x * px, y * px, Math.max(2, px * 0.55), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
     const phase = () => {
+      if (lcd) {
+        readout();
+        // the grain, only where something is drawn (the ground stays clean)
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(grainDots, 0, 0, COLS * px, ROWS * px);
+        ctx.restore();
+        return;
+      }
       if (rendered !== t) renderPhase();
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(img, 0, 0, COLS * px, ROWS * px);
@@ -622,7 +696,7 @@ export function HeroCells({
       mo.disconnect();
       io.disconnect();
     };
-  }, [reduce, field, withLoupe, fade]);
+  }, [reduce, field, withLoupe, fade, lcd]);
 
   return <canvas ref={canvasRef} aria-hidden="true" className="block w-full" />;
 }

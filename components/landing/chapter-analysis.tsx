@@ -568,9 +568,9 @@ export function OverviewCards({ playing }: { playing: boolean }) {
       <Instrument
         title={OVERVIEW[0].title}
         line={OVERVIEW[0].line}
-        palette="ink-tracking"
+        palette="ink-lcd"
         keysLabel="Movie playback"
-        screen={<HeroCells paused={!playing || paused} speed={speed} rewind={rewind} field={TRACKING_FIELD} loupe={false} fade={false} />}
+        screen={<HeroCells paused={!playing || paused} speed={speed} rewind={rewind} field={TRACKING_FIELD} loupe={false} fade={false} lcd />}
         keys={
           <>
             {/* the transport keys, joined in one strip as on a cassette player */}
@@ -604,7 +604,7 @@ export function OverviewCards({ playing }: { playing: boolean }) {
       <Instrument
         title={OVERVIEW[1].title}
         line={OVERVIEW[1].line}
-        palette="ink-outlines"
+        palette="ink-lcd"
         keysLabel="Outline edits"
         screen={<OutlinesDemo key={edit.press} playing={playing} from={edit.from} onShow={onEdit} label={false} />}
         keys={OUTLINE_OPS.map((o, i) => (
@@ -616,7 +616,7 @@ export function OverviewCards({ playing }: { playing: boolean }) {
       <Instrument
         title={OVERVIEW[2].title}
         line={OVERVIEW[2].line}
-        palette="ink-analysis"
+        palette="ink-lcd"
         keysLabel="Analyses"
         screen={<AnalysisDemo key={analysis.press} playing={playing} from={analysis.from} onShow={onAnalysis} label={false} />}
         keys={(['SQD', 'MSD', 'Spatial Map'] as const).map((name, i) => (

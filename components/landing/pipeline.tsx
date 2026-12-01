@@ -9,7 +9,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { animate, easeInOut, easeOut, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
 import { FIELD, cells, dHistogram, jumpHistogram, msdCurves, tracks } from '@/lib/sample-tracks';
-import { PhaseImage, type PhaseShape } from '@/components/landing/phase-image';
+import type { PhaseShape } from '@/components/landing/phase-image';
 
 /** A 0..1 clock that runs round every `seconds` while playing, and rests at 1 (the finished frame) otherwise. */
 function useLoop(seconds: number, playing: boolean, offset = 0) {
@@ -134,15 +134,21 @@ export const OUTLINE_OPS: { op: OutlineOp; name: string; key?: string }[] = [
 
 const OUT = { fill: 'none', stroke: 'var(--ill-track)', strokeWidth: 1.75 };
 
-// The outline's color in each edit, as the app's outline editor draws it (smtracker segmentation/editor_gui.py and
-// editor_view.py): an outline being drawn in orange, the selected cell's outline in yellow (its handles white,
-// edged in yellow). Set as the edit's --ill-track, so the outline, its handles and the cursor's click ring follow.
-const EDIT_COLOR: Record<OutlineOp, string> = { draw: '#ff6b35', split: '#ffd400', merge: '#ffd400', bend: '#ffd400' };
+// The outline in each edit is the LCD's one ink (the screen's --ill-track), as the readout of an instrument; the app
+// itself draws an outline being drawn in orange and a selected one in yellow (smtracker segmentation/editor_gui.py),
+// which a one-ink screen shows by its handles and dashes instead.
 
-// The cells under each edit, as the microscope shows them (components/landing/phase-image.tsx): a still image, since in
-// the app the outline is edited over a fixed image. Drawn 200 × 110 units; the cells are 36 wide, about four times
-// the hero's, and a unit is 0.75 camera pixels, so a cell is ~27 pixels across, as in the hero.
-const IMAGE = { width: 200, height: 110, sub: 0.75, scale: 36 / 8.7 };
+/** The cells under an edit, as the LCD shows them: plain shapes a shade darker than the screen, no edge of their own
+ * (the outline being edited is the only line), each its center line drawn as wide as the cell with round ends. */
+function Cells({ shapes }: { shapes: PhaseShape[] }) {
+  return (
+    <g fill="none" stroke="var(--ill-spot)" strokeOpacity="0.32" strokeLinecap="round" strokeLinejoin="round">
+      {shapes.map((c, k) => (
+        <path key={k} d={c.line.map(([x, y], j) => `${j ? 'L' : 'M'}${x} ${y}`).join(' ')} strokeWidth={c.w} />
+      ))}
+    </g>
+  );
+}
 const ROD: PhaseShape[] = [{ line: [[40, 55], [160, 55]], w: 36 }];
 const SHAPES: Record<OutlineOp, PhaseShape[]> = {
   draw: ROD,
@@ -206,7 +212,7 @@ function DrawEdit({ t }: { t: MotionValue<number> }) {
   const end = useTransform(t, [0.6, 0.64], [0, 1], appear);
   return (
     <>
-      <PhaseImage {...IMAGE} shapes={SHAPES.draw} />
+      <Cells shapes={SHAPES.draw} />
       <motion.rect x="22" y="37" height="36" rx="18" {...OUT} style={{ width, opacity: drawn }} />
       <Handle x={40} y={55} on={drawn} />
       <Handle x={160} y={55} on={end} />
@@ -227,7 +233,7 @@ function SplitEdit({ t }: { t: MotionValue<number> }) {
   const two = useTransform(t, [0.48, 0.55], [0, 1], move);
   return (
     <>
-      <PhaseImage {...IMAGE} shapes={SHAPES.split} />
+      <Cells shapes={SHAPES.split} />
       <motion.rect x="27" y="34" width="146" height="42" rx="21" {...OUT} style={{ opacity: one }} />
       <motion.path d="M100 28 V82" {...OUT} strokeLinecap="round" style={{ pathLength: cut, opacity: cutOn }} />
       <motion.g style={{ opacity: two }}>
@@ -251,7 +257,7 @@ function MergeEdit({ t }: { t: MotionValue<number> }) {
   const litB = useTransform(pickB, [0, 1], [0, 0.3]);
   return (
     <>
-      <PhaseImage {...IMAGE} shapes={SHAPES.merge} />
+      <Cells shapes={SHAPES.merge} />
       <motion.g style={{ opacity: two }}>
         <rect x="19" y="34" width="80" height="42" rx="21" {...OUT} strokeDasharray="5 4" />
         <rect x="101" y="34" width="80" height="42" rx="21" {...OUT} strokeDasharray="5 4" />
@@ -293,7 +299,7 @@ function BendEdit({ t }: { t: MotionValue<number> }) {
   const botY = useTransform(bot, (v) => v - 3.5);
   return (
     <>
-      <PhaseImage {...IMAGE} shapes={SHAPES.bend} />
+      <Cells shapes={SHAPES.bend} />
       <motion.path d={d} {...OUT} strokeLinejoin="round" />
       {/* the two edge handles, riding on the edges they move */}
       <motion.rect x="96.5" y={topY} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: handleOn }} />
@@ -305,13 +311,36 @@ function BendEdit({ t }: { t: MotionValue<number> }) {
 
 const EDITS = { draw: DrawEdit, split: SplitEdit, merge: MergeEdit, bend: BendEdit };
 
+/**
+ * The LCD screens' grain (all three instruments): each figure printed rather than rendered, its edges wandering a
+ * little and its lines and fills broken by fine dots of the screen's ground; the ground itself stays clean. Drawn in
+ * the figure's own units (`w` × `h`), where a unit is about 1.3 screen pixels.
+ */
+function ScreenPrint({ id, w, h }: { id: string; w: number; h: number }) {
+  return (
+    <filter id={id} filterUnits="userSpaceOnUse" x="-10" y="-10" width={w + 20} height={h + 20} colorInterpolationFilters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="2" seed="11" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.7" xChannelSelector="R" yChannelSelector="G" result="light" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="23" result="fine" />
+      <feColorMatrix in="fine" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 0 0 -5.4" result="dots" />
+      <feFlood style={{ floodColor: 'var(--ill-ground)' }} result="ink" />
+      <feComposite in="ink" in2="dots" operator="in" result="inkDots" />
+      <feComposite in="inkDots" in2="light" operator="in" result="screen" />
+      <feMerge>
+        <feMergeNode in="light" />
+        <feMergeNode in="screen" />
+      </feMerge>
+    </filter>
+  );
+}
+
 /** One outline edit, looping while `playing` (offset staggers it against its neighbors). */
 export function OutlineEdit({ op, playing, offset = 0 }: { op: OutlineOp; playing: boolean; offset?: number }) {
   const t = useLoop(3.4, playing, offset);
   const Edit = EDITS[op];
   return (
     <svg viewBox="0 0 200 110" className="sm-redraw size-full" role="img" aria-label={`Cell outline edit: ${op}`}>
-      <g style={{ '--ill-track': EDIT_COLOR[op] } as CSSProperties}>
+      <g>
         <Edit t={t} />
       </g>
     </svg>
@@ -360,7 +389,10 @@ export function OutlinesDemo({
         role="img"
         aria-label={`Cell outline edit: ${cur.name}`}
       >
-        <g style={{ '--ill-track': EDIT_COLOR[cur.op] } as CSSProperties}>
+        <defs>
+          <ScreenPrint id="sm-print-outlines" w={200} h={110} />
+        </defs>
+        <g filter="url(#sm-print-outlines)">
           <Edit key={cur.op} t={t} />
         </g>
       </svg>
@@ -641,22 +673,7 @@ export function AnalysisDemo({
         aria-label={ANALYSES[k]}
       >
         <defs>
-          {/* printed in the stamps' blue ink, as the tracker stamps are (components/landing/source-cards.tsx), a
-              touch lighter: the solid field stays clean, the figure's lines and fills break into fine dots of the
-              ink, and their edges wander a little. A unit here is about 1.3 screen pixels. */}
-          <filter id="sm-print-analysis" filterUnits="userSpaceOnUse" x="-10" y="-10" width={W + 20} height={H + 20} colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="2" seed="11" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.7" xChannelSelector="R" yChannelSelector="G" result="light" />
-            <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="23" result="fine" />
-            <feColorMatrix in="fine" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 0 0 -5.4" result="dots" />
-            <feFlood style={{ floodColor: 'var(--ill-ground)' }} result="ink" />
-            <feComposite in="ink" in2="dots" operator="in" result="inkDots" />
-            <feComposite in="inkDots" in2="light" operator="in" result="screen" />
-            <feMerge>
-              <feMergeNode in="light" />
-              <feMergeNode in="screen" />
-            </feMerge>
-          </filter>
+          <ScreenPrint id="sm-print-analysis" w={W} h={H} />
         </defs>
         {/* at rest (and under reduced motion) the finished figure */}
         <g filter="url(#sm-print-analysis)">
