@@ -24,8 +24,22 @@ export const source = loader({
   plugins: [lucideIconsPlugin()],
 });
 
-export const docsLlms = llms(source, {
-  renderPage: async (page) => `# ${page.data.title} (${page.url})
+// The llms files are read outside the site (pasted into an assistant, or fetched by a tool), so their links are full
+// URLs. The Pages build sets NEXT_PUBLIC_SITE_URL to the site's address, base path included
+// (.github/workflows/pages.yml); elsewhere it falls back to the local server, with any base path.
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || `http://localhost:3003${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}`).replace(
+  /\/$/,
+  '',
+);
 
-${await page.data.getText('processed')}`,
+export const docsLlms = llms(source, {
+  renderUrl: (item) => `${siteUrl}${item.url}`,
+  renderPage: async (page) => `# ${page.data.title} (${siteUrl}${page.url})
+
+${absoluteLinks(await page.data.getText('processed'))}`,
 });
+
+/** The page's own links, `[text](/docs/…)` and `href="/docs/…"`, made full URLs like the rest of the llms files. */
+function absoluteLinks(text: string): string {
+  return text.replace(/(\]\(|href=")\/(?!\/)/g, `$1${siteUrl}/`);
+}
