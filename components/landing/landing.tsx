@@ -20,7 +20,15 @@ import { links } from '@/lib/shared';
 import { Logo } from '@/components/logo';
 import { AppleMark, DownloadButtons, useInstallerLinks, usePlatform, WindowsMark } from '@/components/landing/downloads';
 import { HeroCells } from '@/components/landing/hero-cells';
-import { CARD_H, CARD_LAYOUT, CARD_W, SOURCES } from '@/components/landing/source-cards';
+import {
+  CARD_H,
+  CARD_H_PHONE,
+  CARD_LAYOUT,
+  CARD_LAYOUT_PHONE,
+  CARD_W,
+  CARD_W_PHONE,
+  SOURCES,
+} from '@/components/landing/source-cards';
 import { StampFace } from '@/components/landing/stamp';
 // Everything below "Tracks from any tracker" (the instruments, the prints, the recording and their backs) is code the
 // title page does not need: it is loaded separately, just after the page has come up, so the first load is lighter
@@ -351,17 +359,26 @@ export function Landing() {
           // strip under them in their box: trimmed, so this section sits as close to the next as the others do. They
           // float only while on screen: scrolled away, the float holds where it is (.sm-stamps-still in
           // app/global.css)
-            <div className={`relative -mb-[10%] aspect-[10/9] w-full ${stampsShown ? '' : 'sm-stamps-still'}`}>
+            <div
+              className={`relative mx-auto -mb-[4%] aspect-[20/23] w-full max-w-[360px] sm:-mb-[10%] sm:max-w-none sm:aspect-[10/9] ${stampsShown ? '' : 'sm-stamps-still'}`}
+            >
               {SOURCES.map((s, i) => (
                 <div
                   key={s.name}
-                  className="absolute"
-                  style={{
-                    left: `${CARD_LAYOUT[i].left}%`,
-                    top: `${CARD_LAYOUT[i].top}%`,
-                    width: `${CARD_W}%`,
-                    height: `${CARD_H}%`,
-                  }}
+                  // phones place it from CARD_LAYOUT_PHONE, wider screens from CARD_LAYOUT
+                  className="absolute top-(--pt) left-(--pl) h-(--ph) w-(--pw) sm:top-(--t) sm:left-(--l) sm:h-(--h) sm:w-(--w)"
+                  style={
+                    {
+                      '--l': `${CARD_LAYOUT[i].left}%`,
+                      '--t': `${CARD_LAYOUT[i].top}%`,
+                      '--w': `${CARD_W}%`,
+                      '--h': `${CARD_H}%`,
+                      '--pl': `${CARD_LAYOUT_PHONE[i].left}%`,
+                      '--pt': `${CARD_LAYOUT_PHONE[i].top}%`,
+                      '--pw': `${CARD_W_PHONE}%`,
+                      '--ph': `${CARD_H_PHONE}%`,
+                    } as CSSProperties
+                  }
                 >
                   <StampFace s={s} i={i} float />
                 </div>

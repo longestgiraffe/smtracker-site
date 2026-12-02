@@ -549,8 +549,13 @@ function Instrument({
           small printed names crisp */}
       <div className="sm-instrument @container relative rounded-[14px] p-[5%] pb-[4.5%]">
         {/* the maker's mark, printed small in the band of case above the screen, centered in it and lined up with the
-            screen's left edge, as Braun printed its name */}
-        <span aria-hidden="true" className="sm-mark absolute top-[2.5cqw] left-[5cqw] -translate-y-1/2">
+            screen's left edge, as Braun printed its name. The case's 5% padding is of its full width, but cqw is of
+            its content box (90% of it), so the padding is 100cqw/18. The screen's 4px bezel ring (.sm-screen)
+            covers the bottom of the band, so the band's visible middle is (100cqw/18 - 4px) / 2 */}
+        <span
+          aria-hidden="true"
+          className="sm-mark absolute top-[calc(100cqw/36-2px)] left-[calc(100cqw/18)] -translate-y-1/2"
+        >
           SMTracker
         </span>
         <div className={`${palette} sm-screen relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-(--ill-ground)`}>
