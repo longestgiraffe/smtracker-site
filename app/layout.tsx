@@ -28,10 +28,11 @@ const ioskeleyMono = localFont({
 });
 
 // for the footer's column labels and the tracker stamps' names: Oswald (The Oswald Project Authors, SIL OFL 1.1, app/fonts/oswald/LICENSE.txt),
-// the variable font from Google Fonts' repository, weights 200 to 700, cut to the letters and the space (11 KB); not
+// the variable font from Google Fonts' repository, weights 200 to 700, cut to the letters, digits and a few marks
+// (16 KB, scripts/cut-oswald.py); not
 // preloaded, as nothing above the fold uses it. (Bebas Neue, tried before it, stays in app/fonts/bebas-neue, unused.)
 const oswald = localFont({
-  src: './fonts/oswald/Oswald-letters.woff2',
+  src: './fonts/oswald/Oswald-core.woff2',
   weight: '200 700',
   variable: '--font-oswald',
   preload: false,

@@ -73,26 +73,20 @@ function Reveal({
   className?: string;
   children: ReactNode;
 }) {
-  const reduce = useReducedMotion();
+  // a CSS transition (.sm-reveal in app/global.css), started once as it comes into view: the browser runs it on its
+  // own, without JavaScript on each frame
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useInView(ref, { once: true, amount: REVEAL.amount });
   const picture = kind === 'picture';
   return (
-    <m.div
-      initial={{ opacity: 0, y: picture ? 0 : REVEAL.text.rise, scale: picture ? REVEAL.picture.from : 1 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: REVEAL.amount }}
-      transition={
-        reduce
-          ? { duration: 0 }
-          : {
-              duration: picture ? REVEAL.picture.duration : REVEAL.text.duration,
-              delay: delay + (picture ? REVEAL.picture.after : 0),
-              ease: motionTokens.easing.premium,
-            }
-      }
-      className={className}
+    <div
+      ref={ref}
+      data-shown={shown ? '' : undefined}
+      className={`sm-reveal ${picture ? 'sm-reveal-picture' : ''} ${className}`}
+      style={{ '--reveal-delay': `${delay + (picture ? REVEAL.picture.after : 0)}s` } as CSSProperties}
     >
       {children}
-    </m.div>
+    </div>
   );
 }
 
@@ -101,19 +95,6 @@ function useShown<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const shown = useInView(ref, { amount: 0.3 });
   return [ref, shown] as const;
-}
-
-/**
- * `on`, but switched on only once it has stayed on for `ms`: a demo inside a picture that is still revealing waits
- * for the reveal to finish, so the two never share the same frames. It switches off at once.
- */
-function useSettled(on: boolean, ms: number) {
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    const id = setTimeout(() => setSettled(on), on ? ms : 0);
-    return () => clearTimeout(id);
-  }, [on, ms]);
-  return on && settled;
 }
 
 /* ---------- a section: its words beside its picture ---------- */
@@ -187,8 +168,6 @@ export function Landing() {
   const [overviewRef, overviewShown] = useShown<HTMLDivElement>();
   const [outlinesRef, outlinesShown] = useShown<HTMLDivElement>();
   const [analysisRef, analysisShown] = useShown<HTMLDivElement>();
-  // the instruments start once their picture has finished coming in (REVEAL.picture: 0.1 s after, 0.7 s long)
-  const overviewPlaying = useSettled(overviewShown, 850);
 
 
   // the three prints: each turns over on its own
@@ -403,7 +382,9 @@ export function Landing() {
           </Reveal>
           <div ref={overviewRef}>
             <Reveal kind="picture">
-              <OverviewCards playing={overviewPlaying && !reduce} />
+              {/* they start as they come into view: their entrance is a CSS transition the browser runs on its own, so the
+                  two no longer compete for the same frames, and they move while they fade in */}
+              <OverviewCards playing={overviewShown && !reduce} still={reduce} />
             </Reveal>
           </div>
         </div>

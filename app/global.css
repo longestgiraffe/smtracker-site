@@ -536,6 +536,29 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
     0 10px 20px -8px rgb(0 0 0 / 0.18),
     0 24px 44px -20px rgb(0 0 0 / 0.22);
 }
+/* The landing page's entrances (Reveal in components/landing/landing.tsx): words fade in and rise 16 px over 0.6 s; a
+   picture fades in from a 0.96 zoom over 0.7 s, a beat after the words. Once each, as it comes into view; a CSS
+   transition, so the browser runs it without JavaScript on every frame. At once under reduced motion. */
+.sm-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1) var(--reveal-delay, 0s),
+    transform 0.6s cubic-bezier(0.4, 0, 0.2, 1) var(--reveal-delay, 0s);
+}
+.sm-reveal-picture {
+  transform: scale(0.96);
+  transition-duration: 0.7s;
+}
+.sm-reveal[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-reveal {
+    transition: none;
+  }
+}
 @keyframes sm-rise {
   from {
     transform: scaleY(0);
@@ -786,10 +809,15 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
 /* the printed names: smaller and lighter than the keys, so the keys are read first (as Braun's legends are), and no
    smaller than 10 px, so they stay legible on standard-resolution lab monitors too */
 .sm-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+/* the text drawn on the instruments' screens (their legends and figure labels), in each screen's own units: about
+   11 px on a laptop, where the three sit side by side, and a little more on a phone, one to a row */
+.ink-lcd svg text {
+  font-size: 7.4px;
 }
 .sm-key:disabled {
   color: #a3a29c;

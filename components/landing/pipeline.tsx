@@ -12,13 +12,17 @@ import * as m from 'motion/react-m';
 import { FIELD, cells, dHistogram, jumpHistogram, msdCurves, tracks } from '@/lib/sample-tracks';
 import type { PhaseShape } from '@/components/landing/phase-image';
 
-/** A 0..1 clock that runs round every `seconds` while playing, and rests at 1 (the finished frame) otherwise. */
-function useLoop(seconds: number, playing: boolean, offset = 0) {
+/**
+ * A 0..1 clock that runs round every `seconds` while playing, and otherwise rests at `rest`: 1, the finished frame
+ * (a still picture, under reduced motion), or 0, the first frame (a demo waiting to start, so it starts from where it
+ * already stands, never jumping back from its end).
+ */
+function useLoop(seconds: number, playing: boolean, offset = 0, rest = 1) {
   // starts where it will play from, so a demo never flashes its finished frame first
-  const t = useMotionValue(playing ? offset : 1);
+  const t = useMotionValue(playing ? offset : rest);
   useEffect(() => {
     if (!playing) {
-      t.set(1);
+      t.set(rest);
       return;
     }
     t.set(offset);
@@ -32,7 +36,7 @@ function useLoop(seconds: number, playing: boolean, offset = 0) {
       first.stop();
       loop?.stop();
     };
-  }, [playing, seconds, offset, t]);
+  }, [playing, seconds, offset, rest, t]);
   return t;
 }
 
@@ -179,10 +183,11 @@ function Cursor({ x, y, click, show }: { x: MotionValue<number>; y: MotionValue<
   return (
     <m.g style={{ x, y, opacity: show }}>
       <m.circle r={ringR} fill="none" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: ringO }} />
-      {/* the pointer, at about two thirds of a desktop pointer's size against the screen, so it sits with the handles */}
+      {/* the pointer, at about two thirds of a desktop pointer's size against the screen (with the edit's own 0.82), so it
+          sits with the handles */}
       <path
         d="M0 0 L0 13 L3.6 9.8 L6.2 15 L8.4 14 L5.9 8.9 L10.5 8.6 Z"
-        transform="scale(0.66)"
+        transform="scale(0.8)"
         fill="var(--color-fd-foreground)"
         stroke="var(--color-fd-background)"
         strokeWidth="1.2"
@@ -355,16 +360,19 @@ function OutlineEditView({ op, playing, offset = 0 }: { op: OutlineOp; playing: 
  */
 function OutlinesDemoView({
   playing,
+  still = true,
   from = 0,
   onShow,
   label = true,
 }: {
   playing: boolean;
+  /** not playing for good (reduced motion): it rests on its finished edit; otherwise it waits on its first frame */
+  still?: boolean;
   from?: number;
   onShow?: (i: number) => void;
   label?: boolean;
 }) {
-  const t = useLoop(3.4, playing);
+  const t = useLoop(3.4, playing, 0, still ? 1 : 0);
   const [i, setI] = useState(from);
   useEffect(() => {
     if (!playing) return;
@@ -390,11 +398,13 @@ function OutlinesDemoView({
         role="img"
         aria-label={`Cell outline edit: ${cur.name}`}
       >
-        <g>
+        {/* the edit a little smaller than the drawing it was laid out on, centered, so the cells sit with room around
+            them on the screen */}
+        <g transform="translate(100 55) scale(0.82) translate(-100 -55)">
           <Edit key={cur.op} t={t} />
         </g>
       </svg>
-      <OutlineLegend key={cur.op} op={cur.op} name={cur.name} t={t} playing={playing} />
+      <OutlineLegend key={cur.op} op={cur.op} name={cur.name} t={t} playing={playing || !still} />
       {label ? (
         <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-(--ill-ink)">{cur.name}</span>
       ) : null}
@@ -671,11 +681,15 @@ const RUN = 3.8;
  */
 function AnalysisDemoView({
   playing,
+  still = true,
   from = 0,
   onShow,
   label = true,
 }: {
   playing: boolean;
+  /** not playing for good (reduced motion): it shows the finished figure; otherwise the screen waits empty, and the
+   *  figure builds up from nothing once it plays */
+  still?: boolean;
   from?: number;
   onShow?: (i: number) => void;
   label?: boolean;
@@ -698,10 +712,8 @@ function AnalysisDemoView({
         role="img"
         aria-label={ANALYSES[k]}
       >
-        {/* at rest (and under reduced motion) the finished figure */}
-        <g>
-          <Chart key={playing ? n : 'still'} />
-        </g>
+        {/* under reduced motion the finished figure; waiting to play, nothing yet */}
+        <g>{playing ? <Chart key={n} /> : still ? <Chart key="still" /> : null}</g>
       </svg>
       {label ? (
         <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-(--ill-ink)">{ANALYSES[k]}</span>
