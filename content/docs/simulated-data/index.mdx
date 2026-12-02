@@ -1,0 +1,110 @@
+---
+title: "Overview"
+description: "Build a data set whose truth you know, then check how close SMTracker's results come to it."
+---
+
+**Simulated data** is where you build a data set with a known truth. You set the populations and their D, where in the cell each one lives, whether molecules switch between them, and how the populations change after an addition. SMTracker then writes either tracks for the analysis or movies to track, with a record of what the simulated molecules did. Use it to test how well a fit recovers what you put in, before you trust the same fit on your own data.
+
+A *set* is everything one build writes: its conditions, each with its replicates and movies, and the truth beside them.
+
+## Open it
+
+In SMTracker's first window, click the **Simulated data** card, the fourth one. The window opens on Start. You don't open a folder first: the window shows the settings of your last build, or, the first time, the *starting set*: two conditions with a slow population in the nucleoid and a free one, ready to build.
+
+<Callout type="app">
+Closing the Simulated data window quits SMTracker. To go back to the first window instead, click <Ui variant="outline">Back to menu</Ui>. While a build runs, SMTracker refuses both and says "A build is running: wait for it to finish before closing."
+</Callout>
+
+## The window
+
+The sidebar lists eight pages under **Pages**. Each covers one part of the set, and you can visit them in any order. The sidebar's header shows **Simulated data** and, under it, the set's name as a folder name. Click the header to go back to Start.
+
+| Page | What you do there |
+| --- | --- |
+| [Start](/docs/simulated-data/start) | Begin from an example, and choose whether to build tracks or movies |
+| [Populations](/docs/simulated-data/populations) | Set each condition's populations: their D and their shares |
+| [Where in the cell](/docs/simulated-data/where-in-the-cell) | Choose where in the cell each population lives, and size the places |
+| [Switching](/docs/simulated-data/switching) | Choose whether molecules change population, and how fast |
+| Kinetics | Set a change after an addition, with each movie at its own time |
+| Cells and field | Set the cells' size, how many sit in a field, and how many molecules each shows |
+| Camera and movie | Set the frame interval, the pixel size and the movie's length and, for movies, the camera and its imperfections |
+| Build | Set the replicates and the set's name, check the set, choose its folder, and build it |
+
+{/* TODO(Huy): link Kinetics, Cells and field, Camera and movie and Build once batch 2 is written. */}
+
+Every page has the same frame:
+
+- **The title row** holds the page's name; the *activity line*, small gray text that says what the window did last; and three buttons: <Ui variant="outline">Load recipe…</Ui>, <Ui variant="outline">Save recipe…</Ui> and <Ui variant="outline">Back to menu</Ui>. There is no Help or Options button in this window.
+- **A short note** under the title says what the page sets.
+- **The page's cards** fill the left. On the right, a picture shows what you set and follows your changes. The cell, the field and the camera frame redraw a moment after you stop changing settings. Build has a summary there instead of a picture.
+- **The footer** lists the page's problems in red, with <Ui variant="outline">Back</Ui> and a button that names the next page, for example <Ui variant="outline">Next: Populations</Ui>. These buttons only change the page: they check and save nothing.
+
+Populations, Where in the cell, Switching and Kinetics edit one condition at a time. On those four pages, a row above the cards picks the condition, and the condition you pick stays picked across all four. Loading a recipe or using an example goes back to the first condition. See [Conditions](/docs/simulated-data/populations#conditions).
+
+You can't build while any page has a problem. Each page's footer lists its own problems, then names the other pages to visit, for example "To put right on Switching (all listed on Build)." Build lists every problem, each with a button that goes to its page. Warnings, shown on Build in orange, don't stop you from building.
+
+## Tracks or movies
+
+A set is built either as tracks or as movies. You choose on [Start](/docs/simulated-data/start#what-to-build), and the choice changes what the other pages offer.
+
+| | Tracks | Movies |
+| --- | --- | --- |
+| What it writes | TrackMate track files, already linked, with cell outlines | Camera files and a phase image for each movie, with cell outlines unless you turn them off on Build |
+| What it tests | The analysis | Detection, linking and the cell outlines as well as the analysis |
+| Where it goes next | <Ui>Open in analysis</Ui> | <Ui>Open in image preparation + tracking</Ui> |
+| Size and time | Quick and small | Slower and large: Start and Build say about how much it writes |
+
+The cell outlines written beside the data are the true cells drawn a little wider, by a few localization errors. The exact outlines go into the truth.
+
+A tracked position isn't the true position. For tracks, SMTracker averages each molecule over the exposure, as a camera would, and adds a localization error, 25 nm by default, to every position. So a bound molecule still reads a small D, the *localization floor*, as in a real movie. For movies, no error is added: it comes from the photons, the background and the camera, and from tracking.
+
+{/* TODO(Huy): typical build times for tracks and for movies, to tell the reader. */}
+
+## The truth
+
+Every build writes a `truth` folder beside the condition folders. This record, the *truth*, holds what you declared and what the simulated molecules actually did, counted from each molecule's exact position and population in each frame.
+
+| File | What it holds |
+| --- | --- |
+| `truth/truth.json` | Each condition and replicate: the declared shares and rates, and the counted ones |
+| `truth/<condition>_localisations.csv.gz` | Every localization: its true position, its true population and its true D, and for tracks its observed position |
+| `truth/<condition>_cells.csv` | The cells |
+| `truth/<condition>_kinetics.csv` | For a condition with kinetics: the populations over time |
+| `truth/outlines/<condition>/` | For movies: the exact cell outlines |
+
+The *counted* shares differ from the declared ones: each molecule's population is a random draw, each replicate varies by the spread between replicates, and places in the cell limit where molecules switch. Compare a fit with the counted share. In the analysis, open the set and choose **Compare with the simulation's truth…** from the project menu. For what it shows, see [The workspace](/docs/analysis/workspace#a-simulated-set).
+
+## Recipes
+
+A *recipe* is a file that holds the window's settings, so you can build the same set again or share it.
+
+- <Ui variant="outline">Save recipe…</Ui> writes the settings to a `.json` file, `recipe.json` by default. It saves a set that still has problems, too, unless SMTracker can't read the settings at all (a list of movie times or foci positions that isn't numbers): the activity line then says "Not saved:" and the reason.
+- <Ui variant="outline">Load recipe…</Ui> replaces every setting with the recipe's, including whether to build tracks or movies. The activity line then says "Recipe loaded:" and the file's name. A file that isn't a recipe gives "That recipe does not read:" and the reason, and the settings stay as they were.
+
+Every build also writes its recipe into the set as `recipe.json`, and **Load recipe…** reads it back. You can also build a recipe without the window, from a terminal:
+
+```bash
+smtracker --simulate recipe.json my-set
+```
+
+A recipe doesn't save the name of a camera preset. After you load one, **Camera and movie** names its preset as "Nikon 2, as measured", whatever the recipe's camera values are. The values themselves are the recipe's.
+
+{/* TODO(Huy): a loaded recipe always shows the preset "Nikon 2, as measured", whatever its values. Intended? */}
+
+## What SMTracker remembers
+
+SMTracker remembers the settings only when you click Build, before the build runs, so even a build that fails updates them. When the window opens, it shows those settings, or the starting set if you haven't built yet.
+
+<Callout type="check">
+Changes you make after your last build are lost when you close the window or click <Ui variant="outline">Back to menu</Ui>. To keep them without building, click <Ui variant="outline">Save recipe…</Ui> before you leave, and load the recipe next time.
+</Callout>
+
+{/* TODO(Huy): the form is remembered only when Build starts. Should it also be remembered on close and on Back to menu? */}
+
+SMTracker also remembers your own camera presets, and the folder you last picked with **Choose…** on Build, to which it adds the set's name. If you built into the suggested folder, the window reopens with a problem on Build, because that folder now exists: give the set a new name or folder.
+
+The window always opens on Start with the first condition picked.
+
+## Next
+
+To start, choose an example or what to build on [Start](/docs/simulated-data/start).

@@ -1,0 +1,96 @@
+---
+title: "Where in the cell"
+description: "Choose where in the cell each population lives, and set the size of each place and where the foci sit."
+---
+
+**Where in the cell** is where you put each population in a *place*: anywhere in the cell, or confined to the nucleoid, the membrane, the poles, mid-cell or foci. A confined population can't move freely, so it reads slower than its D. The picture on the right moves molecules in one cell with the same engine a build uses, so you can watch the places work before you build.
+
+## Each population's place
+
+The card **Where each population lives** has one row per population of the condition on show, with its color, name and D. Choose its place from the dropdown. You set names and D on [Populations](/docs/simulated-data/populations), and each condition has its own places.
+
+| Place | Where the molecules stay |
+| --- | --- |
+| *Anywhere in the cell* | The whole cell. The default for a new population. |
+| *In the nucleoid* | The nucleoid: one lobe in a cell shorter than 3.8 µm, two from 3.8 µm |
+| *At the membrane* | A shell just under the cell's surface, as deep as **Membrane shell** |
+| *At the poles* | The two ends of the cell, each as deep as **Poles, depth from each end** |
+| *At mid-cell* | A band across the middle of the cell, as wide as **Mid-cell band, width** |
+| *At foci* | A small sphere around each of the cell's foci, set below |
+
+A population keeps its place after an addition on Kinetics.
+
+Foci are binding sites. The card's note says "A population at foci is bound at binding sites; put a slow one there." A population at foci faster than D 0.1 µm²/s only jitters inside its focus and reads a D near 0. SMTracker warns about it under **The places in the cell** and on Build, but you can still build it.
+
+## How a place holds its molecules
+
+A molecule starts at a random point inside its place and moves in small steps, at most about 20 nm each. A step that would take it out of its place isn't taken: the molecule stays where it is for that step, rather than bouncing off the edge. This keeps the molecules spread evenly over a place of any shape. A population anywhere in the cell is held inside the cell the same way.
+
+So a confined population reads a lower D than you set, more so when its place is small compared with how far it moves in a frame. The truth keeps the D you set.
+
+The nucleoid has no setting of its own: its size follows the cell's length. A cell shorter than 3.8 µm has one lobe in the middle, 72 % of the cell's length. From 3.8 µm, a cell has two lobes, each 34 % of its length, with a gap at mid-cell. Each lobe reaches 0.33 µm from the cell's axis, or to the membrane in a cell narrower than 0.66 µm.
+
+{/* TODO(Huy): the nucleoid's size is fixed (half-width 0.33 µm, one lobe under 3.8 µm, two above) with no field. Will it become a setting? */}
+
+Whether the places are volumes or flat shapes depends on **Molecules move in** on Cells and field. In 3D, the default, the membrane is a shell around the whole cell, so seen from above its molecules fall over the whole cell, more of them toward the edges. In 2D, every place is the slice through the cell's middle, and the membrane is a band along the outline.
+
+## The places in the cell
+
+The card **The places in the cell** sets the size of each place and where the foci sit. Every condition shares these settings. Only a place a population lives in changes the data, but SMTracker checks every setting, even for a place no population uses.
+
+| Control | What it does | Default |
+| --- | --- | --- |
+| **Membrane shell** | How deep the membrane place reaches under the surface, in µm. It must be thinner than half the cell's width. | 0.05 µm |
+| **Poles, depth from each end** | How far each pole reaches in from the tip, in µm. The two poles must not meet in the shortest cell. | 0.4 µm |
+| **Mid-cell band, width** | The width of the band across the middle, in µm. | 0.6 µm |
+| **Foci: where they sit** | Where on the cell the foci go. See the next table. | *Evenly along the axis* |
+| **Foci: how deep** | *On the axis* puts each focus on the cell's axis, in the focal plane. *At the membrane* puts it just under the membrane. | *On the axis* |
+| **Foci per cell (the most)** | How many foci a cell has, from 1 to 20. Shown for *Evenly along the axis*, *At random places*, and *At mid-cell* with the foci *At the membrane*. | 2 |
+| **Foci per cell, the fewest (0: always the most)** | Above 0, each cell draws its own number of foci, from this to the most. At 0, every cell has the most. Shown with the most. | 0 |
+| **Foci positions (fractions of the length)** | Shown for *At positions I give* only: one focus per fraction you type, where 0 is one pole and 1 the other, for example `0.25, 0.75`. | Empty |
+| **Focus radius** | The radius of each focus, in µm. A focus must be narrower than the cell. | 0.05 µm |
+
+The defaults suit most sets. Change a size when the protein you model sits in a narrower or wider place, and check on the picture that the place still looks right.
+
+**Foci: where they sit** has six layouts:
+
+| Layout | Where the foci go |
+| --- | --- |
+| *Evenly along the axis* | The number of foci, spread evenly along the cell |
+| *At the nucleoid (replication forks)* | Two per nucleoid lobe, just either side of its center: two in a cell shorter than 3.8 µm, four from 3.8 µm |
+| *At the poles* | One at each end |
+| *At mid-cell* | With *On the axis*, one focus at the center. With *At the membrane*, a ring of foci around mid-cell (in 2D, foci on the two sides of the outline). |
+| *At random places* | The number of foci, at random along the cell, drawn for each cell |
+| *At positions I give* | One focus at each fraction of the length you type |
+
+The hidden fields keep their values, and SMTracker still checks them. So if the fewest is larger than the most, left from an earlier layout, you can't build. Choose *Evenly along the axis* to see the fields and fix them.
+
+The foci positions are read whatever the layout. Text in that field that isn't a list of numbers stops SMTracker from reading the whole set. The footer then shows only "Foci positions:" with the text and "is not a list of fractions (write 0.25, 0.75).", the summary goes blank, and the picture says "The form cannot be read yet: see Build." To fix it, choose *At positions I give*, then clear the field or correct the list.
+
+## Places and switching
+
+A molecule can switch into a population that lives in a place only while it's inside that place. A switch into a population that lives anywhere in the cell can happen anywhere. So two places that never overlap can't exchange molecules.
+
+<Callout type="refused">
+"Not built: GeneratorError: Condition 'condition 1': population 1 (in the nucleoid) can never switch to population 2 (at the membrane): their regions do not overlap." Build stops with this in its log when a condition that switches has a rate between two places that never touch. At the default sizes and cell width, the nucleoid never reaches the membrane shell. Move one population to *Anywhere in the cell*, or choose **No switching** on [Switching](/docs/simulated-data/switching).
+</Callout>
+
+This check runs only once the build reaches that condition, so the pages don't list it as a problem beforehand, and the picture animates the condition without complaint. SMTracker judges the overlap from points sampled over the replicate's cells, so places that overlap only a sliver may still count as never touching. A stopped build leaves no folder behind.
+
+{/* TODO(Huy): the "regions do not overlap" refusal is raised only during the build, though the page expects it in the problem list. Should it show on this page before Build? */}
+
+For how the rates work with places, see [Switching](/docs/simulated-data/switching#populations-with-a-place).
+
+## One cell, live
+
+The picture shows one cell of the condition on show, at the mean cell length, seen from above as the camera sees it. Thirty molecules move in it, each colored by its current population, so a dot changes color when its molecule switches. Each place a population lives in, other than the whole cell, is tinted in that population's color; the nucleoid is always shaded, and foci no population uses are dashed circles.
+
+Under the cell, six small cells show the six places, labeled with the populations that live there. A legend at the bottom gives each population's place.
+
+The picture plays at 20 frames per second, forward then backward. The caption says how that compares with the movie: at a 20 ms frame interval, "2.5 times slower than the movie". It redraws a moment after you stop changing settings.
+
+It's a preview, and differs from a build in a few ways: it shows the true positions with no blur or localization error, doesn't bleach, skips the overlap check above, and uses the rates you set without the pilot's adjustment ([Switching](/docs/simulated-data/switching#populations-with-a-place)). So with places and an exchange rate, the mix in the picture can differ from the build's.
+
+## Next
+
+Choose whether molecules change population on [Switching](/docs/simulated-data/switching).

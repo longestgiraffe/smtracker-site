@@ -1,0 +1,92 @@
+---
+title: "Switching"
+description: "Choose whether and how fast molecules change population during a track, and how much replicates differ."
+---
+
+**Switching** is where you decide whether molecules change population during a track, for example by binding and unbinding, and how fast. Each condition has its own switching. Use it to test whether a fit or an HMM recovers the shares and rates you set when molecules switch within a track.
+
+The card **Switching in** and the condition's name holds the settings for the condition on show. A condition with one population can't switch: the card then says "One population cannot switch. Add a population on the Populations page." and offers only the spread between replicates.
+
+## The three ways to switch
+
+Click one of the three choices at the top of the card. The note under them says what the chosen one does.
+
+| Choice | What it does | When to choose it |
+| --- | --- | --- |
+| **No switching** | Each molecule keeps the population it starts in. The shares say how many start in each. | To test a fit on populations that stay apart |
+| **Shares and an exchange rate** | Molecules switch so that the shares you set hold, at a speed set by one rate. | To set the shares you want, and only how fast they exchange |
+| **A rate between every pair** | You type the rate from each population into each other. The rates decide the shares. | To set every rate yourself, for example a population that is never left |
+
+The starting set uses **Shares and an exchange rate**. Moving from one choice to another and back keeps each choice's values while the window is open. A saved recipe keeps only the choice in use: when you load it, the others come back at their defaults, an exchange rate of 2 per s and a grid of 1 per s.
+
+## Shares and an exchange rate
+
+**Exchange rate (per s)** sets how fast molecules exchange, from 0.001 to 1000 per s. It's 3 per s in the starting set. The shares come from [Populations](/docs/simulated-data/populations) and must add up to 1.
+
+SMTracker turns the exchange rate into a rate between each pair: the rate from one population into another is the exchange rate times the share of the population it goes to. These rates keep the shares steady over time. So a molecule leaves its population more slowly than the exchange rate: at the exchange rate times one minus its own share.
+
+For example, at 3 per s with shares of 30 % and 70 %, a molecule leaves the 30 % population at 2.1 per s and the 70 % one at 0.9 per s. The diagram shows it staying about 476 ms in the first and about 1111 ms in the second. In the starting set the 30 % population lives in the nucleoid, so a build adjusts these rates further (see below).
+
+{/* TODO(Huy): the note says molecules leave "at this rate", but they leave population i at exchange rate × (1 − share i). Should the note say "up to this rate", or should the formula change? */}
+
+Raise the exchange rate to make switches within a track more common; lower it to keep most tracks in one population.
+
+### Populations with a place
+
+Places shift the shares away from the ones you set. A molecule can switch into a population that lives in a place only while it's inside that place ([Where in the cell](/docs/simulated-data/where-in-the-cell#places-and-switching)). And a molecule that has just left a confined population is still inside its place, so it tends to switch back.
+
+So when any population lives somewhere other than *Anywhere in the cell*, a build first runs a short *pilot*. It simulates 600 molecules on the replicate's own cells and adjusts the rates into each confined population, over three rounds, to bring the shares near the replicate's target. The note under the diagram says so: "A population lives in a place: the build sets the rates into it by a short pilot, so that the shares hold."
+
+The pilot runs for each replicate, inside the build, and twice when Kinetics sets a change after an addition; it adds to the build's time. It always stops after three rounds, so the shares come near the target, not exactly to it. The target is the shares you set, tilted by the replicate's spread. The diagram shows the rates before the pilot.
+
+{/* TODO(Huy): roughly how long does the pilot take per replicate? Should the diagram show the pilot-adjusted rates? */}
+
+## A rate between every pair
+
+A grid of rates appears, headed **from \ to**: each row is the population a molecule leaves, each column the one it goes to, each rate in per s. The diagonal is empty. Each rate takes 0 to 10000 per s, and a new grid starts at 1 per s everywhere.
+
+The rates decide the shares, so the share fields on Populations are grayed out and read **Share (from the rates)**. The bubbles and the diagram show the shares the rates hold; the summary leaves the shares out.
+
+Into a population that lives in a place, a rate applies only while the molecule is inside that place, as the note under the choice says. SMTracker doesn't adjust these rates with a pilot. So with places, the counted shares can differ a lot from the shares the rates would hold in an open cell.
+
+{/* TODO(Huy): with a matrix and places, "Share declared" in the truth table ignores places, so it can differ a lot from the counted share. Intended? */}
+
+A grid of zeros is a problem: "Condition '…': every rate is 0; for no switching leave the rates out." Choose **No switching** instead. A row of zeros is allowed: that population is never left.
+
+With either way of switching, a rate between two places that never touch stops the build: see [Places and switching](/docs/simulated-data/where-in-the-cell#places-and-switching). With an exchange rate, every pair has a rate as long as every share is above 0.
+
+## Spread between replicates
+
+**Spread between replicates (log SD)** makes replicates differ as real cultures do. Each replicate draws its own factor, whose logarithm has this standard deviation, and multiplies the first population's binding by it. At 0.1, a typical replicate's factor is within about 10 % of 1. It takes 0 to 3, and is 0.1 in the starting set. At 0, every replicate uses the same values, though its cells and molecules are still drawn afresh.
+
+"Binding" means the first population in the condition's list, whatever it is. With switching, the factor multiplies the rates into it; without, it tilts its share and rescales the others. Put the population you want to vary, usually the bound one, in the first row on [Populations](/docs/simulated-data/populations). The truth records each replicate's factor.
+
+The spread shows even for a condition with one population, but has no effect there.
+
+## Adding and removing populations
+
+The settings here follow the populations you set on Populations:
+
+- Adding a population adds a row and a column of 1 per s to the grid, and keeps the rates you typed. It also makes every share even again, which changes the rates an exchange rate gives.
+- Removing a population removes its row and column, and makes the shares even.
+- Removing a population down to one sets the condition to **No switching**. Adding one back doesn't bring the old choice back.
+
+## The switching diagram
+
+The diagram shows the condition on show. Each population is a circle, larger for a larger share, with its name, D and share beside it, and how long a molecule stays in it on average. Each arrow is a rate, labeled in per s. A molecule stays in a population for one over the sum of its rates out, on average. With **No switching**, the diagram has circles and no arrows.
+
+The diagram shows the rates you set. It doesn't show the pilot's adjustment, the spread between replicates, or that a rate into a place applies only inside it.
+
+## What the truth records
+
+For each condition, the truth records the rates you declared and the shares they hold. Counted from the simulated molecules, it also records the share of steps in each population, the switches from frame to frame, and the rates they give. The counted rates miss a switch that goes and comes back within one frame.
+
+For tracks, each replicate of a condition that switches also records its rates after the spread (and after the pilot, where one ran), how much each pair of places overlaps, and, with a pilot, the shares it reached. A movies build doesn't write these.
+
+{/* TODO(Huy): movies builds do not write rates_per_s_inside_regions, region_overlap or pilot_occupancy. Intended? */}
+
+## Next
+
+Set a change after an addition on Kinetics, or go straight to Build.
+
+{/* TODO(Huy): link Kinetics and Build once batch 2 is written. */}

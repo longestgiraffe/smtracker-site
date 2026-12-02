@@ -1,0 +1,93 @@
+---
+title: "Populations"
+description: "Set each condition's diffusive populations: how fast each moves and what share of the molecules it holds."
+---
+
+**Populations** is where you set each condition's *populations*: groups of molecules that share one diffusion coefficient. For each one you give a name, a D and a share of the molecules. A condition holds one to five populations, and a set holds as many conditions as you need.
+
+## Conditions
+
+A *condition* is one folder of the set, as in your own data: a strain, a treatment or a time point. Each condition has its own populations, places, switching and kinetics. The number of replicates and movies is the same for every condition, and is set on Build.
+
+The row above the cards picks the condition you edit. It's the same row on Populations, Where in the cell, Switching and Kinetics, and the condition you pick stays picked on all four.
+
+| Control | What it does |
+| --- | --- |
+| **Condition** | Shows the conditions as pills, or as a dropdown once there are five or more. Click a pill, or choose a condition from the dropdown, to edit it. An unnamed condition reads *condition 1*, *condition 2* and so on. |
+| <Ui variant="outline">Add condition</Ui> | Adds a copy of the condition on show, at the end of the list, and picks it. Change what should differ. The copy's name drops any number at the end and takes the lowest free number from 2: a copy of *wild type* is *wild type 2*, and a copy of *day 7* is *day 2*. |
+| Name field | The condition's name, which is also its folder's name in the set. |
+| <Ui variant="outline">Remove</Ui> | Removes the condition on show, without asking, and shows the one before it. Grayed out while only one condition is left. |
+
+Conditions can't be reordered: a new one always goes last.
+
+Two conditions can't share a name, and a name can't be empty or hold any of `\ / : * ? " < > |`, because it becomes a folder. Either problem is listed in the footer, and you can't build until you rename the condition. SMTracker compares names exactly, so *WT* and *wt* pass, but most Mac and Windows disks treat them as the same folder: give each condition a name that differs in more than capitals.
+
+## The populations
+
+The card **Populations in** and the condition's name lists one row per population. The colored dot at the start of each row is the population's color on every picture that shows populations. Colors follow the row, so removing a population moves the colors of the rows below it up by one.
+
+| Column | What it does | New population |
+| --- | --- | --- |
+| **Population** | The population's name, shown in the window's pictures and the summary. Left empty, the window calls it *population 1*, *population 2* and so on, by its row. | Empty |
+| **D (µm²/s)** | The true diffusion coefficient of every molecule in the population, from 0 to 100 µm²/s, with three decimals. D 0 is a bound molecule that doesn't move. | 1 µm²/s |
+| **Share** | The population's share of the molecules, as a fraction from 0 to 1 with three decimals: 0.3 is 30 %. | Even shares |
+
+The window opens on the starting set or your last build, so the values above are only what a population gets when you add it. A new population also lives anywhere in the cell.
+
+The line under the rows adds the shares up. It's gray when they add up to 1, and red when they don't; you can't build until they do. With three decimals, thirds don't add up: type 0.333, 0.333 and 0.334.
+
+To add a population, click <Ui variant="outline">Add population</Ui> under the rows; it's grayed out at five. To remove one, click <Ui variant="outline">Remove</Ui> on its row; it's grayed out while only one is left.
+
+<Callout type="check">
+Adding or removing a population sets every share in the condition to an even split, and your typed shares are lost. The shares after an addition on Kinetics are reset the same way. Add and remove the populations first, then type the shares.
+</Callout>
+
+{/* TODO(Huy): Add population and Remove reset every typed share to even. Intended, or should the shares be kept or rescaled? */}
+
+The even split is rounded to four decimals, with the remainder on the last row, so it always adds up to 1. Three populations get 0.3333, 0.3333 and 0.3334, which the share fields show as 0.333 each.
+
+Removing a population down to one sets the condition's switching to **No switching**. Adding a population back doesn't bring the old switching back: set it again on [Switching](/docs/simulated-data/switching).
+
+Two populations in one condition can share a name. SMTracker doesn't stop you, but the pictures and the summary then can't tell them apart by name. The truth's tables number the populations by row.
+
+{/* TODO(Huy): duplicate population names in one condition are accepted. Intended? */}
+
+## What D means here
+
+D is the coefficient of free Brownian motion, on each axis, that each molecule of the population follows. What the analysis reads from the tracks is lower, for two reasons:
+
+- Every molecule stays inside the cell, and a population in a place (the nucleoid, the membrane, a focus) stays inside that place. A molecule that can't move freely measures slower than its D. See [Where in the cell](/docs/simulated-data/where-in-the-cell).
+- For tracks, each position is averaged over the exposure and carries a localization error, as in a real movie. So D 0 reads at the *localization floor*, the small D that error alone produces, not at 0. The card's note says the same: "D 0 is a bound molecule: it reads at the localisation floor, not at 0."
+
+The truth keeps each molecule's true D, so you can compare a fit with what you set.
+
+The card **Typical D, for a start** gives values to begin from. It sets nothing.
+
+| Molecule | D (µm²/s) |
+| --- | --- |
+| Bound or immobile | 0 to 0.02 |
+| Scanning DNA | about 0.1 to 0.3 |
+| A free enzyme in the cytoplasm | about 1 to 2 |
+| Free mNeonGreen | about 5 to 8 |
+
+A fit reads the slowest D near the localization floor, and the fastest near the *linking limit*, the longest step that linking accepts. So D is hard to recover exactly at either end, and a simulated set tests the shares best. With movies, Camera and movie and Build warn about a D whose steps at your pixel size and frame interval often pass a 5 px link: those long steps are lost, and the analysis reads it slower.
+
+## What the share means
+
+The share is the chance that a molecule belongs to the population, so the counts in a cell are a random draw, not an exact split. How SMTracker uses the shares depends on the condition's switching:
+
+- **No switching:** each molecule draws its population from the shares and keeps it.
+- **Shares and an exchange rate:** molecules switch so that the shares hold over time.
+- **A rate between every pair:** the rates set the shares, and the share fields are grayed out. The column then reads **Share (from the rates)**, and the line under it says "Shares follow from the rates."
+
+The truth counts what the molecules actually did. That *counted* share differs from the share you set, because of the random draws, the spread between replicates and, with switching, the places. For tracks, tracks shorter than the shortest kept are also dropped. Compare a fit with the counted share.
+
+The spread between replicates varies the first population from one replicate to the next, so put the population you want to vary in the first row. See [Switching](/docs/simulated-data/switching#spread-between-replicates).
+
+## The populations picture
+
+The picture on the right is the same chart as on [Start](/docs/simulated-data/start#the-set-as-it-stands), with a column for every condition, not only the one you edit. For a condition with a rate between every pair, the bubbles show the shares the rates hold.
+
+## Next
+
+Choose where in the cell each population lives on [Where in the cell](/docs/simulated-data/where-in-the-cell).

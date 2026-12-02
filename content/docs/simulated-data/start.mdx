@@ -1,0 +1,58 @@
+---
+title: "Start"
+description: "Begin from an example set, choose whether to build tracks or movies, and see the set as it stands."
+---
+
+**Start** is where you begin a set: fill the pages from one of four examples, or keep the set the window opened with, and choose what to build. The window always opens here.
+
+## Start from an example
+
+Each example fills the pages with a typical experiment, which you can then change on any page. Click <Ui variant="outline">Use this</Ui> beside one. The activity line, the gray text beside the page's title, says "Started from the example:" and its name.
+
+| Example | What it builds |
+| --- | --- |
+| **A free protein** | One condition with one population, D 2 µm²/s, anywhere in the cell, nothing bound. The control for how many populations a fit finds. |
+| **A two-state binder** | Two conditions, *wild type* and *mutant*. Each has a *bound* population (D 0, in the nucleoid) and a *free* one (D 1 µm²/s, anywhere in the cell), exchanging at 2 per s. The bound share is 30 % in wild type and 10 % in the mutant, with a spread between replicates of 0.1. |
+| **Three states** | Two conditions, each with *bound* (D 0) and *scanning* (D 0.25 µm²/s) populations in the nucleoid and a *free* one (D 1.8 µm²/s) anywhere in the cell, exchanging at 3 per s. The bound share is 30 % in the first condition and 12 % in the second, with a spread between replicates of 0.12. Modeled on SynR at a high and a low co-activator level. |
+| **A kinetics experiment** | Two conditions, each with a *bound* and a *free* population anywhere in the cell, exchanging at 1 per s. In *binding rise*, binding rises from 35 % to 74 % over the minutes after a compound is added; *mock* stays as it was. Each of the ten movies is recorded at its own time, from 6 minutes before the addition to 14 minutes after. |
+
+Every example builds 3 replicates of 10 movies each, and sets its own name, which Build also uses for the suggested folder. The cells, the places, the pixel size, the frame interval and the movie's length go back to their defaults.
+
+An example keeps two things from the set before it: the choice of tracks or movies below, and the **Movie imperfections** on Camera and movie (the camera, the photons, the background and the rest), with the preset chosen there. Everything else is replaced.
+
+<Callout type="check">
+<Ui variant="outline">Use this</Ui> replaces your settings without asking, and there is no undo. If you've changed the set and may want it back, click <Ui variant="outline">Save recipe…</Ui> first.
+</Callout>
+
+{/* TODO(Huy): the card's note says "Each fills the whole form", but Use this keeps Tracks/Movies, the Movie imperfections and the preset. Should the note say so? And is it intended that Use this has no confirmation or undo? */}
+
+## What to build
+
+Choose whether the set is written as tracks or as movies: click **Tracks** or **Movies**. The sentence under it says what the chosen output tests. The starting set uses *Tracks*, and an example keeps whichever you chose.
+
+| Choice | What SMTracker writes | When to choose it |
+| --- | --- | --- |
+| **Tracks** | TrackMate track files, already linked, with the cell outlines | To test the analysis on its own. Quick, and the files are small. |
+| **Movies** | Camera files and a phase image for each movie, to track in Image preparation + Tracking | To test detection, linking and the cell outlines as well. Slower, and the files are large. |
+
+The choice changes other pages. With **Tracks**, Camera and movie has no camera settings: each track position gets the localization error you set there. With **Movies**, Camera and movie sets the camera and everything that makes a real movie imperfect, and Build offers to write the true outlines beside the movies. After a build, the button that opens the set goes to the analysis for tracks, and to Image preparation + Tracking for movies.
+
+Moving between **Tracks** and **Movies** loses nothing: settings that one choice hides keep their values.
+
+## The set as it stands
+
+The picture on the right, **The set as it stands**, shows every condition's populations as the SQD chart in the analysis shows them. Each condition has a column; each population is a bubble, its height its D on a log scale and its area its share, with the share written beside it. A population with D 0 sits on its own line at the bottom. The bubbles take their colors from the population's row in its condition, and keep them on every page that shows populations.
+
+The chart shows the values you set, before any addition. A fit in the analysis reads an apparent D, so it won't land exactly on these bubbles. Compare it with the truth instead, described in [Overview](/docs/simulated-data#the-truth).
+
+Under the chart, a summary describes the set:
+
+- how many conditions, replicates and movies, and each movie's frames and frame interval;
+- one line per condition, with each population's D, share (left out when the rates set it) and place, and whether it switches or changes after an addition;
+- for tracks, that they're written linked and ready for the analysis; for movies, about how much the movies write, for example "Movies write about 2.0 GB."
+
+The summary doesn't check the set. A set with problems still has a summary; the problems are listed on the page they belong to and on Build. Only when SMTracker can't read the settings at all, for a list of movie times or foci positions that isn't numbers, does the summary go blank.
+
+## Next
+
+Set each condition's populations on [Populations](/docs/simulated-data/populations).

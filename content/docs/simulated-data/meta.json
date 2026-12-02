@@ -1,0 +1,11 @@
+{
+  "title": "Simulated data",
+  "icon": "FlaskConical",
+  "pages": [
+    "index",
+    "start",
+    "populations",
+    "where-in-the-cell",
+    "switching"
+  ]
+}
