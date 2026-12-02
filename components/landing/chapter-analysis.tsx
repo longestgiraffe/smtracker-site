@@ -255,8 +255,9 @@ const STACK_POSE = [
 ];
 /**
  * Leafing through the stack, one way each time, so a print never crosses the pile half seen. Next: the top print
- * slides out to the right, whole and over the pile, uncovering the one under it; out at the side it fades away, and
- * it fades back in at the back of the pile (where only its top edge shows) while the others rise a place. Previous:
+ * slides out to the left (the way a swipe to the left sends it), whole and over the pile, uncovering the one under
+ * it; out at the side it fades away, and it fades back in at the back of the pile (where only its top edge shows)
+ * while the others rise a place. Previous:
  * the thin edge of the print at the back fades, and that print comes in from the left, over the pile from the start,
  * fading in while it is still mostly out at the side, and lands on top while the others step back a place.
  */
@@ -277,7 +278,7 @@ const LEAF = {
 
 /**
  * The five analysis prints (ANALYSES), stacked on the page, with previous and next under them. The one on top is
- * whole: its caption, its tilt to the pointer and its back. Next: the top print slides out to the side and tucks
+ * whole: its caption, its tilt to the pointer and its back. Next: the top print slides out to the left and tucks
  * in at the back while the others move up a place. Previous: the print at the back slides out from behind and
  * lands on top. On touch screens a sideways swipe on the stack does the same (a tap still turns a print over).
  */
@@ -342,11 +343,12 @@ export function AnalysisStack({
           const animate = !moving
             ? to
             : shown.way === 1
-              ? // next: out to the right, whole; then, unseen, to the back, and in sight again there
+              ? // next: out to the left, whole, as a swipe to the left sends it; then, unseen, to the back, and in sight
+                // again there
                 {
-                  x: ['0%', `${LEAF.out}%`, backX, backX],
+                  x: ['0%', `${-LEAF.out}%`, backX, backX],
                   y: ['0%', '-2%', backY, backY],
-                  rotate: [0, 7, back.rotate, back.rotate],
+                  rotate: [0, -7, back.rotate, back.rotate],
                   scale: [1, 0.97, back.scale, back.scale],
                   opacity: [1, 1, 0, 0, 1],
                 }
