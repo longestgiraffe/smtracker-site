@@ -1,0 +1,121 @@
+---
+title: "Build"
+description: "Set the replicates, the seed and the set's name, choose where the set is written, and build it."
+---
+
+**Build** is where you set how many replicates and movies each condition gets, name the set, choose its folder, and build it. It also lists every problem on every page, so you can check the whole set in one place before you build. Nothing is written to disk until you click <Ui>Build</Ui>.
+
+## Replicates and name
+
+The card **Replicates and name** sets what's the same for every condition. The defaults below show only the first time: after a build, the window opens on the settings of the last build. Every replicate is built independently of every other, within a condition and across conditions.
+
+| Control | What it does | Default |
+| --- | --- | --- |
+| **Name of the set** | The set's name. It names the suggested folder and shows under **Simulated data** in the sidebar. It doesn't name the condition folders: those take the condition names. | *example set* in the starting set |
+| **Replicates per condition** | How many times each condition is simulated, from 1 to 50. Each replicate draws its own factor for the spread between replicates, set on [Switching](/docs/simulated-data/switching#spread-between-replicates). | 3 |
+| **Movies per replicate** | How many movies (for tracks, track files) each replicate has, from 1 to 200. | 10 |
+| **Seed (same seed, same set)** | Where the random draws start, from 0 to 2147483647. | 1 |
+| **Movies: write the true outlines beside them** | For movies only: writes each movie's cell outlines beside it, so you can skip segmenting. Clear it to test the cell outlines too. Tracks always get outlines. | Selected |
+
+Match your own experiment: as many replicates and movies as you usually record. More of either makes the build slower and, for movies, larger.
+
+Each replicate gets its own imaging day in the analysis, so the analysis treats it as one of your own replicates. Movies are numbered across the condition: with 10 movies per replicate, replicate 1 holds `series001` to `series010`, replicate 2 `series011` to `series020`.
+
+With Kinetics on, each movie needs its own time in **Movie times (min)**. Kinetics fills in a time for each movie when you turn it on. If you change **Movies per replicate** afterward, Kinetics lists a problem until you give one time per movie ([Kinetics](/docs/simulated-data/kinetics#the-schedule)).
+
+### The seed
+
+The same recipe with the same seed builds the same set, draw for draw. Every random draw in a build comes from the seed. The build goes condition by condition and replicate by replicate, and each replicate draws its cells, its molecules, their motion and switches, then the errors or the camera noise. Foci placed at random draw from their own stream for each movie, also started from the seed. So changing almost any other setting changes the draws after it, even with the same seed. To build a second, independent set with the same settings, change the seed.
+
+The page pictures don't use the seed: the field and the camera frame always draw the same way.
+
+## Where it is written
+
+The card **Where it is written** holds the set's folder. A set is always written into a new folder, never over one.
+
+SMTracker suggests the folder: the last folder you chose, or `Documents` in your home folder, with the set's name added. The suggestion follows the name as you type it, with characters other than letters, digits, spaces, `_`, `.` and `-` turned into spaces, and follows a loaded recipe or an example, until you type in the folder field yourself. After that it stays as you typed it, until you click <Ui variant="outline">Choose…</Ui>.
+
+<Ui variant="outline">Choose…</Ui> picks the parent folder: SMTracker adds the set's name under it. SMTracker remembers that folder for next time; a folder you type isn't remembered.
+
+The folder must be set and must not exist yet, or you can't build. Without a folder, the problem reads "Choose where the set is written." For a folder that exists, it gives the path, then "exists: choose a new folder (a set is never written over one)." Right after a build, the folder exists, so this problem shows at once: give the next set a new name, or a new folder if you typed one.
+
+## Check and build
+
+The card **Build** lists every problem in the set, one per line, as the page's name and the problem, for example "Populations: Condition 'condition 1': the shares add up to 0.900, not 1." Under the list, each page with problems has its own button, such as <Ui variant="outline">Go to Populations</Ui>.
+
+One kind of problem hides the others: text SMTracker can't read, in **Movie times (min)** on Kinetics or **Foci positions (fractions of the length)** on Where in the cell. The list then shows only that one, and the rest appear once you correct it. Problems with the folder, and the few that belong to no page, such as the number of replicates, show on Build itself with no button.
+
+On the right, **What will be built** shows the summary, the same as on [Start](/docs/simulated-data/start#the-set-as-it-stands), and any warnings in orange. A warning doesn't stop you from building:
+
+- a population at foci faster than D 0.1 µm²/s, which reads near the localization floor ([Where in the cell](/docs/simulated-data/where-in-the-cell#each-populations-place));
+- for movies, a population faster than the *linking limit*, which the analysis reads too slow ([Camera and movie](/docs/simulated-data/camera-and-movie#the-linking-limit));
+- cells that don't fit the field ([Cells and field](/docs/simulated-data/cells-and-field#one-field)). SMTracker checks this only while Cells and field is shown, so the warning appears here only after you've been there, and no warning doesn't prove the cells fit. The build may stop on this one.
+
+<Steps>
+<Step>
+### Clear every problem
+
+Click a **Go to** button, such as <Ui variant="outline">Go to Populations</Ui>, and fix the problems listed for that page. For a folder problem, choose a new folder. <Ui>Build</Ui> stays grayed out while any problem is left.
+</Step>
+<Step>
+### Build
+
+Click <Ui>Build</Ui>. SMTracker remembers the settings, then builds in the background. A progress card, **Building the set**, counts finished replicates against the total, with the time so far and about how long is left. The activity line says "Building…".
+</Step>
+<Step>
+### Open the set
+
+Click the button that appears when the build ends: <Ui>Open in analysis</Ui> for tracks, or <Ui>Open in image preparation + tracking</Ui> for movies. The activity line says "Built:" and the folder.
+</Step>
+</Steps>
+
+The window stays usable while a build runs, and you can go on editing, but the build uses the settings as they were when you clicked <Ui>Build</Ui>. There is no way to cancel a build, and SMTracker won't close the window until it ends.
+
+{/* TODO(Huy): is there meant to be a way to cancel a running build? Typical build times for tracks and for movies? */}
+
+**Open in analysis** closes this window and opens the analysis's start screen, with the set first among the recent folders: open it from there. **Open in image preparation + tracking** opens the set's folder directly in Image preparation + Tracking. The button stays until the next build, and always opens the set just built.
+
+<Callout type="app">
+The button's name is set when the build ends, but which stage it opens follows the **What to build** choice on Start at the moment you click. If you build tracks, then choose **Movies** on Start, **Open in analysis** opens Image preparation + Tracking. Click the button before you change Start.
+</Callout>
+
+{/* TODO(Huy): the Open button reads Tracks/Movies from the form at the click, not from the set just built. Intended? */}
+
+## The log
+
+Click <Ui variant="outline">Show the log</Ui> to see what the build does. It starts with a description of the set, then one line per replicate. For tracks, each line gives the number of tracks and each population's counted share of steps; for movies, the molecules rendered. It ends with "Built:" and the folder, or "Not built:" and the reason. The log is cleared at each build.
+
+## When a build stops
+
+A build that fails stops at once, opens the log, and says "Not built:" on the activity line. SMTracker builds into a folder named after the set with `.partial` added, and renames it only at the end, so a failed build leaves nothing behind. Some problems can only be found while building:
+
+| Log message, after "Not built: GeneratorError:" | Cause | What to do |
+| --- | --- | --- |
+| "6 cells of up to 5 um do not fit a field of 128 x 128 pixels: …" | A movie's cells didn't fit its field | Lower **Cells per movie** or **Longest cell**, or enlarge the field, on [Cells and field](/docs/simulated-data/cells-and-field#one-field) |
+| "Condition '…', replicate 1: no molecule stays visible for 5 frames; …" | Tracks: too few molecules, or they bleach too fast. Movies: no molecule was drawn | Raise **Molecules per cell (mean)** or **Mean frames before bleaching**, or for tracks lower **Shortest track kept (tracks only)** |
+| "Condition '…', series001: no track long enough." | Tracks: a movie has no track to write | Raise **Molecules per cell (mean)** or **Mean frames before bleaching**, or lower **Shortest track kept (tracks only)** |
+| "Condition '…': population 1 (…) can never switch to population 2 (…): their regions do not overlap." | A rate between two places that never touch | See [Where in the cell](/docs/simulated-data/where-in-the-cell#places-and-switching) |
+| "A population's region is too small to place molecules in (try a larger region)." | A place too small for its molecules | Enlarge the place on Where in the cell, or widen the cells |
+| The folder's path, then "exists: a simulated set is built into a new folder, never over one." | Something created the folder since you chose it | Choose a new folder |
+| The folder's path with `.partial`, then "is left from a build that stopped: remove it first." | SMTracker quit during an earlier build | Delete the `.partial` folder |
+
+## What a build writes
+
+A build writes one folder: the set. At its top it holds `recipe.json` and the `truth` folder ([Overview](/docs/simulated-data#the-truth)); under it, one folder per condition, named after the condition.
+
+| In each condition's folder | Tracks | Movies |
+| --- | --- | --- |
+| `trackmate/seriesNNN.xml` | One TrackMate file per movie, already linked | |
+| `raw/seriesNNN.stk` | | One camera file per movie, with its recording time |
+| `phase/seriesNNN.tif` | | One phase image per movie |
+| `cell_meshes/seriesNNN.mat` | The cell outlines, three localization errors wider than the true cells | The same, if **Movies: write the true outlines beside them** is selected |
+| `day_map.json` | Each movie's replicate, as its imaging day | Same |
+| `bleaching/crops.json` | Every frame of every movie kept, with the pixel size and frame interval | Same, with the emission wavelength and numerical aperture |
+| `kinetics_additions.json` | With kinetics: when the compound was added | Same |
+| `simulated_movie_starts.json` | With kinetics: when each movie started | |
+
+The size estimate on Start and Build counts only the camera files. To rebuild or share the set, use its `recipe.json`. For how, see [Overview](/docs/simulated-data#recipes).
+
+## Next
+
+For tracks, open the set in the analysis and compare a fit with the truth, as described in [The workspace](/docs/analysis/workspace#a-simulated-set). For movies, track them first in [Image preparation + Tracking](/docs/tracking).

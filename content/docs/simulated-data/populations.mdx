@@ -70,7 +70,7 @@ The card **Typical D, for a start** gives values to begin from. It sets nothing.
 | A free enzyme in the cytoplasm | about 1 to 2 |
 | Free mNeonGreen | about 5 to 8 |
 
-A fit reads the slowest D near the localization floor, and the fastest near the *linking limit*, the longest step that linking accepts. So D is hard to recover exactly at either end, and a simulated set tests the shares best. With movies, Camera and movie and Build warn about a D whose steps at your pixel size and frame interval often pass a 5 px link: those long steps are lost, and the analysis reads it slower.
+A fit reads the slowest D near the localization floor, and the fastest near the *linking limit*, the fastest D whose steps linking still mostly accepts. So D is hard to recover exactly at either end, and a simulated set tests the shares best. With movies, Camera and movie and Build warn about a D past that limit: with its steps longer than a 5 px link lost, the analysis reads it more than a tenth too slow ([The linking limit](/docs/simulated-data/camera-and-movie#the-linking-limit)).
 
 ## What the share means
 

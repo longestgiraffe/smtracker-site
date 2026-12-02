@@ -1,0 +1,91 @@
+---
+title: "Kinetics"
+description: "Simulate a change after an addition: each movie at its own time, and the populations moving from before to after."
+---
+
+**Kinetics** is where you simulate a compound added to the culture. Each movie of a replicate is recorded at its own time, and after a delay the populations move from their values before the addition to their values after. Use it to test the analysis's [Kinetics](/docs/analysis/kinetics) page on a response whose shape you know. Each condition has its own kinetics, and it's off unless you turn it on or start from the example **A kinetics experiment**.
+
+## Turn it on
+
+The card **Kinetics in** and the condition's name holds the settings for the condition on show. Select **A change after an addition** to turn it on.
+
+Turning it on fills in a schedule and copies the condition's populations as the values after the addition, so nothing changes until you edit them. Clearing the checkbox discards the schedule and every value after the addition. Turning it on again starts from the defaults.
+
+<Callout type="check">
+The values after the addition are a copy taken when you turn Kinetics on. If you later change a D, a share, or a rate in the grid on Switching, the values after keep the old numbers, so at the addition the population goes back to them. Set the populations first, then turn Kinetics on, or check the table after every change.
+</Callout>
+
+{/* TODO(Huy): should the after values follow later edits on Populations and Switching until they're edited here? Should turning Kinetics off keep the typed values? */}
+
+## The schedule
+
+**Movie times (min)** holds one time per movie of a replicate, in minutes since the addition, separated by commas or spaces. A negative time is before the addition, a baseline movie. The first time belongs to each replicate's first movie, the second to the second, and so on, and every replicate uses the same schedule.
+
+Turning Kinetics on fills in as many times as **Movies per replicate** on Build: for the default 10 movies, `-6, -4, -2, 0.5, 1.5, 3, 5, 7, 10, 14`. Type your own to match your experiment.
+
+Two rules keep the schedule usable, and SMTracker lists a problem when either breaks:
+
+- There must be exactly one time per movie. If you change **Movies per replicate** after turning Kinetics on, the schedule doesn't follow: retype it.
+- Two movies can't overlap in time. Each movie lasts **Frames per movie** times **Frame interval** on Camera and movie (by default 1000 frames at 20 ms, so 20 s), so times must be at least that far apart, in any order. The default schedule's closest times are 1 minute apart, so it overlaps once a movie is longer than 60 s, for example over 3000 frames at 20 ms.
+
+<Callout type="refused">
+"Kinetics: 'a, 2' is not a list of minutes (write -6, -2, 0.5, 3)." Text in **Movie times (min)** that isn't a list of numbers stops SMTracker from reading the whole set, for every condition. The problem list then shows only this problem, and the summary and the picture go blank. <Ui variant="outline">Save recipe…</Ui> says "Not saved:". Correct the list.
+</Callout>
+
+## The response
+
+Every value that changes follows one response curve (shares and rates in steps of a twentieth of the change): nothing until the delay, then half of the change one half-time later, and the rest after that, as an exponential approach.
+
+| Control | What it does | Default |
+| --- | --- | --- |
+| **Delay (s)** | How long after the addition the change starts, in seconds. | 20 s |
+| **Half-time (s)** | How long after the delay half of the change is made, in seconds. | 120 s |
+| **Onset spread between replicates (s)** | How much the start of the response varies from one replicate to the next, as a standard deviation in seconds. | 10 s |
+| **Onset spread between cells (s)** | How much it varies from one cell to the next, as a standard deviation in seconds. | 15 s |
+
+Half the change is made at the delay plus the half-time, 140 s with the defaults, not at the half-time alone. So the half-time the analysis reports should come out near 140 s, not 120 s.
+
+Set the delay and the half-time to the response you expect in your own data. Leave the onset spreads at their defaults unless you want a sharper (lower) or smoother (higher) culture response.
+
+The spread between replicates set on Switching applies to the values after too. The onset spreads shift each replicate's and each cell's response in time, so the culture's response is smoother than any one cell's, as in a real culture. At 0, every cell responds at the same moment.
+
+## The values after the addition
+
+The table **After the addition** has one row per population, in the same order as on Populations, with its **D (µm²/s)** and **Share** after the addition. A population keeps its name and its place in the cell.
+
+- D moves from its value before to its value after along the response, within every track.
+- Without switching, the share after is the share of molecules that appear at that time: each molecule draws its population when it first appears, and keeps it.
+- With **Shares and an exchange rate**, the rates after follow from the shares after at the same exchange rate, with their own [pilot](/docs/simulated-data/switching#populations-with-a-place) when a population lives in a place.
+- With **A rate between every pair**, the table has no Share column. Type the rates after in the grid **Rates after the addition (per s)** instead, which works as on [Switching](/docs/simulated-data/switching#a-rate-between-every-pair).
+
+The shares after must add up to 1. Unlike on Populations, no line under them adds them up, so a wrong total shows only as a problem in the footer.
+
+Adding a population while Kinetics is on gives it a D of 1 µm²/s after the addition, and sets every share after to the same value. Removing one does the same.
+
+### A mock addition
+
+Select **A mock: the addition changes nothing** for a control condition that is imaged on the same schedule but doesn't respond. The table is hidden, and the build uses the values before as the values after. The values you typed come back if you clear it, but a saved recipe doesn't keep them. Pair it with a condition that does respond, as the example **A kinetics experiment** on [Start](/docs/simulated-data/start#start-from-an-example) does: its *mock* condition is what the analysis's **Compare with a mock addition (optional)** takes.
+
+## The kinetics picture
+
+The picture on the right, **After the addition**, shows the response curve against minutes since the addition, with a dashed line at the addition and a dot where half the change is made. Gray bands mark each movie, from its time to its end. Under it, each population has a bar before and a bar after, with its share and its D.
+
+The curve leaves out the onset spreads. With **A rate between every pair**, the bars after show the shares before.
+
+{/* TODO(Huy): with "A rate between every pair", the picture's "after" bars show the matrix before. Bug? */}
+
+## What the truth records
+
+For a condition with kinetics, the truth adds:
+
+- the kinetics settings and the addition times, and for tracks the response rule;
+- in `truth/<condition>_localisations.csv.gz`, each localization's time since the addition (the movie's clock), its response (with the onset spreads), and its D at that moment;
+- `truth/<condition>_kinetics.csv`: in 10 s bins since the addition, the number of localizations, the mean response, and each population's counted share and mean D. It's written for a mock too.
+
+The truth's declared values are the values before the addition, and its counted shares cover the whole course. In the analysis, **Compare with the simulation's truth…** says so for a condition that changes, and points to the 10 s file.
+
+Each replicate's addition is at 10:00 on its own day, starting on 1 January 2026. SMTracker writes the addition times where the analysis's Kinetics page reads them. Tracks get a file with each movie's start time; for movies, each camera file holds its own start time.
+
+## Next
+
+Set the cells on [Cells and field](/docs/simulated-data/cells-and-field).

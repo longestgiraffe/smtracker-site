@@ -34,7 +34,7 @@ For *Mean mobility over time* and *Populations over time*, **How was it added?**
 **Clock** sets when the compound was added, and its fields follow the design: *Added to the culture* uses the time after the addition, *Added under the microscope* offers either, and *Slow fraction (HMM)* always uses the trigger frame.
 
 - **Trigger frame in each movie**: the addition happened during the recording. Type the frame per condition; frame 1 is the movie's first tracked frame.
-- **Time after the addition**: type the clock time of the addition once per replicate, such as `10:30`, or `2026-10-23 10:30` for another date. **Same time for every replicate** fills every selected condition at once. Each movie's time is read from its camera file, and movies recorded before the addition are the baseline.
+- **Time after the addition**: type the clock time of the addition once per replicate, such as `10:30`, or `2026-10-23 10:30` for another date. **Same time for every replicate** fills every selected condition at once. Each movie's time is read from its camera file (`.nd2` or `.stk`; for a simulated tracks set, from the start times the set writes), and movies recorded before the addition are the baseline.
 - Under *Added to each sample*, type each sample's addition time per movie. Every movie is its own sample unless you give movies of one sample the same name. <Ui variant="outline">Paste from Excel…</Ui> takes one line per movie (movie, tab, time), or a column of times in the order shown.
 
 Typing a time selects its condition. **What the data look like, before any fit** then draws one dot per movie, a model-free apparent D against its time, colored by replicate, for the first four selected conditions. Check that something moves before you choose a readout.
@@ -54,7 +54,7 @@ The last settings choose how time is binned and what counts as independent; the 
 | **Compare with a mock addition (optional)** (population readouts) | A condition imaged on the same schedule with nothing added ([below](#against-a-mock-addition)). | *None* |
 | **Also align each unit to its own onset** (*Slow fraction (HMM)*) | Aligns each unit to its own onset before averaging, with the null always shown beside it. Slower, and not with *Unbinned*. | cleared |
 
-Click <Ui>Run</Ui>. Until everything needed is filled in, **Run** is grayed out and a line beside it names what's missing, such as a movie without a time. A movie without a camera file can't be placed on the clock, and its condition isn't run.
+Click <Ui>Run</Ui>. Until everything needed is filled in, **Run** is grayed out and a line beside it names what's missing. A movie without a recording time can't be placed on the clock: under *Auto* the line beside **Run** names it, and otherwise its condition's card names the movie instead of a result, while the other conditions still run.
 
 A Run writes the addition times you typed to `kinetics_additions.json` in each condition's folder, so the next Run starts from them.
 

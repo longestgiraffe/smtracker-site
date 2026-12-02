@@ -1,0 +1,78 @@
+---
+title: "Cells and field"
+description: "Set the cells' size, how many sit in a movie's field, and how many molecules each cell shows."
+---
+
+**Cells and field** is where you set the cells every movie holds: how long and wide they are, how many sit in a field, and how many molecules each shows. Every condition shares these settings, so this page has no condition row. They're the same for tracks and movies.
+
+## Cells
+
+The card **Cells** sets the cells. Each cell is a capsule, a cylinder with round caps, and its length is measured from tip to tip.
+
+| Control | What it does | Default |
+| --- | --- | --- |
+| **Cell length, mean** | The average length a cell is drawn with, in µm. | 3.6 µm |
+| **Cell length, spread (SD)** | How much cell lengths vary, as a standard deviation in µm. At 0, every cell has the mean length. | 0.5 µm |
+| **Shortest cell** | The shortest a cell can be, in µm. It must be at least the cell's width. | 2.6 µm |
+| **Longest cell** | The longest a cell can be, in µm. | 5.0 µm |
+| **Cell width** | The width of every cell, in µm. All cells have the same width. | 0.9 µm |
+| **Molecules move in** | *3D, the cell's volume*: molecules move in the whole cell, and the camera sees them from above. *2D, its projection*: molecules move only in the flat slice through the cell's middle. | *3D, the cell's volume* |
+| **Cells per movie** | How many cells each movie holds, from 1 to 60. Every movie has exactly this many. | 6 |
+| **Molecules per cell (mean)** | How many molecules each cell shows over the whole movie. | 16 |
+| **Molecules per cell, spread (log SD)** | How much the number of molecules varies from cell to cell beyond chance. At 0, cells differ only by chance. | 0 |
+
+Change the cell size to match the bacterium you model, and the molecules per cell to match how dense your own movies are. Every example on Start uses these defaults, and using one puts every setting on this page back to them.
+
+### Cell length
+
+Each movie draws its cells' lengths around the mean, with the spread you set. A length shorter than **Shortest cell** or longer than **Longest cell** becomes that limit. So with a wide spread, many cells sit exactly at one of the limits. The mean must lie between the shortest and the longest cell, or you can't build. The shortest cell also limits the poles on Where in the cell: two pole depths must fit in it, so lowering **Shortest cell** can list a problem there.
+
+The length also sets each cell's nucleoid: one lobe in a cell shorter than 3.8 µm, two from 3.8 µm. With the defaults, a set has cells of both kinds. The picture on Where in the cell shows one cell at the mean length, so at the default 3.6 µm it shows one lobe, even though the build's longer cells have two. For how the nucleoid holds its molecules, see [Where in the cell](/docs/simulated-data/where-in-the-cell#how-a-place-holds-its-molecules).
+
+### Cell width
+
+The width also limits places on Where in the cell: **Membrane shell** must be thinner than half the width, and a focus (**Focus radius**) narrower than the cell. You put those problems right on Where in the cell. This page lists them too, with a button that goes there, and so does Build.
+
+### 3D or 2D
+
+Choose *3D, the cell's volume* to model a real cell, as the default does. Choose *2D, its projection* to keep every molecule in the focal plane. In 2D, places are flat: the membrane is a band along the outline. For movies, **Focal depth (0: all in focus)** on Camera and movie blurs a molecule by its depth in the cell, so in 2D it blurs nothing.
+
+### Molecules per cell
+
+Each cell's number of molecules is a random draw around the mean, so it varies from cell to cell even at spread 0. A spread above 0 adds variation between cells, as uneven expression does. The number doesn't depend on the cell's size: a short and a long cell get the same number on average.
+
+The spread is a log SD: at 0.5, about two in three cells have between 0.6 and 1.6 times the typical number, before chance. With a spread above 0, the value you type is the median, not the mean, despite the label: the mean comes out higher, by about 65 % at a spread of 1.
+
+{/* TODO(Huy): with a spread above 0, "Molecules per cell (mean)" is the median, the average being e^(SD²/2) times higher. Intended, or should the draw be centered? Should the count scale with cell size? */}
+
+A cell's molecules don't all show at once. Each appears at a random frame and bleaches after about **Mean frames before bleaching** frames (on Camera and movie), so most frames show none of a cell's molecules: at the defaults, a cell shows a molecule in about one frame in four. For tracks, a molecule visible for fewer frames than **Shortest track kept (tracks only)**, also on Camera and movie, is dropped and isn't counted in the truth. At the defaults about three in four are kept, so a cell gives about 12 tracks, not 16.
+
+<Callout type="refused">
+"Condition '…', replicate 1: no molecule stays visible for 5 frames; raise the molecules per cell or the bleaching time." With very few molecules, a replicate can end up with no molecule left, and the build stops. Raise **Molecules per cell (mean)** or **Cells per movie**. For this and the other failures a build can stop on, see [When a build stops](/docs/simulated-data/build#when-a-build-stops) on Build.
+</Callout>
+
+## The field
+
+The card **The field** sets a movie's size in camera pixels: **Field width** and **Field height**, each from 16 to 4096 px. Both default to 128 px, which at the default 106 nm pixel is 13.6 µm across. Match your own camera's field, or make it smaller to write less data.
+
+The field's size in µm is its pixels times the **Pixel size** on Camera and movie, so changing the pixel size there changes how many cells fit here. For movies, the field is each camera file's size, so it also sets how much the set writes: the summary on Start and Build says about how much.
+
+SMTracker places each movie's cells at random positions and angles, never touching each other or the field's edge: each cell stays at least 0.3 µm from the edge, and more than 0.25 µm from its neighbors.
+
+The field's shorter side must be at least 1 µm longer than **Longest cell**. Otherwise SMTracker lists a problem, and you can't build: "The field (13.6 x 13.6 um) is too small for cells up to 15 um long."
+
+## One field
+
+The picture on the right shows one field as a build places its cells, drawn to scale in pixels, with a 5 µm scale bar and the field's size in pixels and µm. It redraws a moment after you stop changing settings.
+
+When the cells don't fit, the field is empty, with the reason in red. Build then shows the same reason in orange: "Cells and field: 6 cells of up to 5 µm do not fit this field: fewer or shorter cells, or a larger field."
+
+<Callout type="check">
+A field the cells don't fit is only a warning, so you can still click <Ui>Build</Ui>. But a build places new cells for every movie and stops at the first field they don't fit, with "Not built: GeneratorError:" in its log. The warning comes from one sample field and refreshes only on this page, so come back after changing **Pixel size**. Leave room: fewer or shorter cells, or a larger field.
+</Callout>
+
+{/* TODO(Huy): a crowded field is a warning, not a problem, so Build starts and stops at the first movie that fails. Should it be a problem? The field picture also uses seed 0, not the set's seed. */}
+
+## Next
+
+Set the frame interval, the pixel size and the camera on [Camera and movie](/docs/simulated-data/camera-and-movie).

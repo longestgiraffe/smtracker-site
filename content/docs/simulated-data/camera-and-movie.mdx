@@ -1,0 +1,138 @@
+---
+title: "Camera and movie"
+description: "Set the frame interval, the pixel size and the movie's length and, for movies, the camera and everything that makes a real movie imperfect."
+---
+
+**Camera and movie** is where you set how each movie is recorded: the frame interval, the pixel size, the movie's length and how fast molecules bleach. For movies, it also sets the camera and the imperfections of a real movie, from shot noise to blinking. Use them to test detection and linking on movies as hard as your own. Every condition shares these settings.
+
+What the page shows depends on **What to build** on [Start](/docs/simulated-data/start#what-to-build). With **Tracks**, it has the card **Camera and movie** and a note that tracks have no camera. With **Movies**, the card **Movie imperfections** appears under it.
+
+## Camera and movie
+
+The card **Camera and movie** sets the recording for both tracks and movies. The last two rows show only for tracks.
+
+| Control | What it does | Default |
+| --- | --- | --- |
+| **Pixel size** | The size of one camera pixel in the sample, in nm. It sets the field's size in µm, and for movies the spot's width in pixels. | 106 nm |
+| **Frame interval** | The time between frames, in ms. | 20 ms |
+| **Exposure (0: the whole frame)** | How long each frame is exposed, in ms. Shorter than the frame interval leaves dead time, in which molecules still move. At 0, the whole frame is exposed. | 0 |
+| **Frames per movie** | The movie's length in frames, from 10 to 100000. | 1000 |
+| **Sub-steps per frame (motion blur)** | How many positions a molecule takes within one frame, from 1 to 50. At 1, there is no motion blur. | 5 |
+| **Mean frames before bleaching** | How long a molecule stays visible, on average, in frames. Each molecule appears at a random frame and bleaches after a random number of frames with this mean: most bleach sooner, a few last much longer. | 15 |
+| **Localisation error (tracks only)** | The localization error added to every track position, in nm, in x and in y. | 25 nm |
+| **Shortest track kept (tracks only)** | The fewest localizations a track needs to be written, from 2 to 1000. Shorter tracks are dropped and aren't counted in the truth. | 5 |
+
+Match the frame interval, pixel size and exposure to your microscope, so the set tests the analysis at the settings you use. Set the bleaching time and the shortest track to what your own tracks show: they set how long the tracks are, and so how many steps each fit gets. The frame interval and pixel size also set the *linking limit*, the fastest D that linking still reads well (see [The linking limit](#the-linking-limit)). A longer movie writes more data: for movies, the summary on Start and Build says about how much.
+
+### Exposure and sub-steps
+
+Each frame is split into sub-steps, and the exposure covers a whole number of them. So the exposure must be a multiple of the frame interval divided by the sub-steps: with the defaults, 4, 8, 12, 16 or 20 ms. Any other value is a problem, for example "An exposure of 10 ms in a 20 ms frame must cover a whole number of the 5 sub-steps." Raise **Sub-steps per frame (motion blur)** for a finer choice.
+
+For tracks, each position is the average of the exposed sub-steps, plus the localization error. For movies, each exposed sub-step is drawn as its own spot with an equal share of the frame's photons, so a fast molecule is smeared and dimmer.
+
+### Tracks: the localization error
+
+Tracks have no camera, so their error is the one you set here. Set it to what your own localizations show; at 0, a bound molecule reads a D of exactly 0. The written cell outlines are drawn three localization errors outside the true cell wall, 75 nm at the default. For movies with **Movies: write the true outlines beside them** selected, they use this value too, even though movies hide this setting. The truth always holds the exact outlines.
+
+{/* TODO(Huy): "Localisation error (tracks only)" still widens the movies' written outlines (3 × error). Intended, or should movies use a fixed margin? */}
+
+If every molecule of a replicate bleaches before **Shortest track kept (tracks only)**, the build stops. Raise **Mean frames before bleaching** here, or the molecules per cell on [Cells and field](/docs/simulated-data/cells-and-field#molecules-per-cell).
+
+## Movie imperfections
+
+The card **Movie imperfections** sets everything between the molecules and the camera file. In a movie, the localization error isn't set: it comes from the photons, the background and the spot's width, as in a real movie. Shot noise is always on.
+
+### Presets
+
+Start from a preset, then change any value.
+
+| Preset | What it sets |
+| --- | --- |
+| *Clean: a camera's noise only* | The Nikon 2 camera, 127 photons per molecule per frame, a background of 4.81 photons/px, and no other imperfection |
+| *Nikon 2, as measured* | The same camera, photons and background, with a beam of 80 px, autofluorescence, haze, a focal depth of 0.35 µm, blinking and a brightness spread |
+| *Nikon 1, as measured* | The Nikon 1 camera, 171 photons, a background of 2.6 photons/px, with autofluorescence, haze, a focal depth of 0.35 µm, blinking and a brightness spread |
+
+Choose a preset from **Start from** to fill in its values. The built-in presets set the camera, the photons and every imperfection, but leave the emission wavelength, the numerical aperture and your own camera's values as they are. A preset of your own keeps and restores those too. In the two measured presets, the blinking and the brightness spread are tuned so the movies look like real ones, starting from measured gaps in real tracks.
+
+The first time you open the window, **Start from** shows *Nikon 2, as measured*, but the values underneath are those of *Clean: a camera's noise only*. After a build, the window opens on the form you last built. After you load a recipe, **Start from** shows *Nikon 2, as measured* whatever the recipe's values are. Choose *Nikon 2, as measured* again to get its values. Choosing the preset already shown also applies it again and undoes your edits.
+
+{/* TODO(Huy): on a first open, "Nikon 2, as measured" is shown over the Clean values, and after loading a recipe over the recipe's values. Should Start from show the matching preset, or a blank? */}
+
+To keep your own values, type a name beside <Ui variant="outline">Save as my preset</Ui>, then click the button. Your preset joins the list, and SMTracker remembers it at once, in every later session. A built-in preset's name is refused: "… is a built-in preset's name; choose another." To delete one of your presets, choose it from **Start from** and click <Ui variant="outline">Remove</Ui>: the list goes back to *Clean: a camera's noise only*, but the values stay as they were.
+
+<Callout type="check">
+Saving under a name you've used before replaces that preset without asking. To keep both, choose a new name.
+</Callout>
+
+Using an example on Start keeps every value of this card and the preset.
+
+### The camera
+
+**Camera** chooses how photons become counts. Defaults to *Nikon 2 (EMCCD, measured)*. Choose *My own camera (the values below)* to match a camera that isn't listed.
+
+- *Nikon 2 (EMCCD, measured)* and *Nikon 1 (EMCCD, measured)*: two measured EMCCD cameras, with their offset, gain and noise built in.
+- *My own camera (the values below)*: shows four more fields, **Own camera: offset**, **Own camera: EM gain (1: sCMOS)**, **Own camera: electrons per count** and **Own camera: read noise**. At an EM gain above 1, the EM register's excess noise is added; at 1, the camera behaves as an sCMOS with no excess noise.
+
+### The optics and the signal
+
+These set how bright a molecule is and what lies behind it.
+
+| Control | What it does | Default |
+| --- | --- | --- |
+| **Emission wavelength** | The wavelength the molecules emit at, in nm. With the numerical aperture, it sets the spot's width. | 517 nm |
+| **Numerical aperture** | The objective's NA. The spot's width is 0.285 times the wavelength over the aperture: about 99 nm at the defaults. | 1.49 |
+| **Photons per molecule per frame** | How bright a molecule is, before the camera. | 127 |
+| **Background** | Photons per pixel per frame everywhere, in photons/px. | 4.81 |
+| **Background change over the movie** | How the background changes from the first frame to the last, as a fraction: -0.3 falls by 30 %. It changes only the background, not the glow in the cells. | 0 |
+| **Beam width (0: evenly lit)** | A Gaussian beam at the field's center, its width in px. It averages to 1 over the field, so the middle is brighter than the values you typed and the edges dimmer. It shapes the molecules, the background, the haze and the autofluorescence alike. At 0, the field is evenly lit. | 0 |
+
+### Glow in the cells
+
+These add light inside the cells that isn't from your molecules.
+
+| Control | What it does | Default |
+| --- | --- | --- |
+| **Autofluorescence in cells** | Extra photons per pixel per frame inside every cell. | 0 |
+| **Autofluorescence half-life (0: no fading)** | How many frames the autofluorescence takes to halve. At 0, it doesn't fade. | 0 |
+| **Autofluorescence, spread between cells** | How much the autofluorescence varies from cell to cell, as a coefficient of variation. | 0 |
+| **Haze in cells** | A steady glow inside every cell, in photons/px, for the out-of-focus and unresolved molecules. It doesn't fade. | 0 |
+
+### The molecules
+
+These change how each molecule looks from frame to frame.
+
+| Control | What it does | Default |
+| --- | --- | --- |
+| **Focal depth (0: all in focus)** | The depth, in µm, over which a spot widens away from the focal plane. A molecule above or below the cell's axis is wider and dimmer at its peak. At 0, every molecule is in focus. | 0 |
+| **Blinking: chance to go dark** | The chance, each frame, that a visible molecule goes dark. A dark molecule shows nothing but still moves. At 0, nothing blinks. | 0 |
+| **Blinking: chance to come back** | The chance, each frame, that a dark molecule comes back. | 0.4 |
+| **Brightness spread** | How much each molecule's brightness varies beyond shot noise, as a coefficient of variation. | 0 |
+| **Brightness changes over** | How many frames a molecule's brightness takes to change. At 0, it changes independently every frame. | 2 |
+
+With **Molecules move in** set to *2D, its projection* on Cells and field, **Focal depth (0: all in focus)** has no effect.
+
+Start from *Clean: a camera's noise only* to test the analysis against shot noise and the camera alone, then add one imperfection at a time to see what each costs. Blinking breaks tracks, and a focal depth makes a membrane population in 3D look dimmer, on average, than one on the axis.
+
+## One frame
+
+For movies, the picture on the right renders a small field, at most 96 × 96 px, as a build does. It shows the molecules blurred over the exposure, the background, the beam, the glow in the cells and the camera's noise. Its molecules are placed for the condition you last picked on Populations, Where in the cell, Switching or Kinetics. It redraws a moment after you stop changing settings, and the same settings always draw the same picture.
+
+It doesn't show blinking, the brightness spread, the background change or the autofluorescence fading, because it's one frame. Few molecules are visible at once, so at the defaults most cells show only one.
+
+With **Tracks**, the picture says "Tracks are written without a camera: choose Movies on Start to see a frame."
+
+### Expected precision
+
+Under the picture, for movies, a line gives the expected precision of a still molecule: about 21 nm at the defaults (the *Clean: a camera's noise only* values). It comes from the photons, the background, the glow in the cells and the spot's width. A moving molecule is blurred over the exposure, so it reads worse. The estimate leaves out the beam, the focal depth and the read noise. At an EM gain above 1 it counts the EM register's excess noise, so on your own camera at gain 1 it reads about 30 % lower. For tracks, the line repeats the localization error you set.
+
+### The linking limit
+
+For movies, a warning appears when a population is too fast to link well. The warning assumes linking accepts steps up to 5 px, so longer steps are lost and a fast population reads slower than it is. The linking limit is the fastest D that still reads within a tenth of its true value: about 0.97 µm²/s at the default 20 ms and 106 nm. So the starting set's free population, at D 1 µm²/s, already gets the warning.
+
+The warning names each condition whose fastest D passes the limit, counting a D after an addition on Kinetics. It's a warning, not a problem: you can still build, and the same warning shows on Build. To stay under the limit, shorten **Frame interval**. Or keep it, and use a wider linking distance when you track the movies in Image preparation + Tracking: the 5 px is only the warning's assumption.
+
+{/* TODO(Huy): should the picture's caption say it's a separate small field, without blinking, brightness spread, background change or fading? */}
+
+## Next
+
+Check the set and build it on [Build](/docs/simulated-data/build).

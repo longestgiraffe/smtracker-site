@@ -6,6 +6,10 @@
     "start",
     "populations",
     "where-in-the-cell",
-    "switching"
+    "switching",
+    "kinetics",
+    "cells-and-field",
+    "camera-and-movie",
+    "build"
   ]
 }

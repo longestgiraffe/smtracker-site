@@ -25,12 +25,10 @@ The sidebar lists eight pages under **Pages**. Each covers one part of the set, 
 | [Populations](/docs/simulated-data/populations) | Set each condition's populations: their D and their shares |
 | [Where in the cell](/docs/simulated-data/where-in-the-cell) | Choose where in the cell each population lives, and size the places |
 | [Switching](/docs/simulated-data/switching) | Choose whether molecules change population, and how fast |
-| Kinetics | Set a change after an addition, with each movie at its own time |
-| Cells and field | Set the cells' size, how many sit in a field, and how many molecules each shows |
-| Camera and movie | Set the frame interval, the pixel size and the movie's length and, for movies, the camera and its imperfections |
-| Build | Set the replicates and the set's name, check the set, choose its folder, and build it |
-
-{/* TODO(Huy): link Kinetics, Cells and field, Camera and movie and Build once batch 2 is written. */}
+| [Kinetics](/docs/simulated-data/kinetics) | Set a change after an addition, with each movie at its own time |
+| [Cells and field](/docs/simulated-data/cells-and-field) | Set the cells' size, how many sit in a field, and how many molecules each shows |
+| [Camera and movie](/docs/simulated-data/camera-and-movie) | Set the frame interval, the pixel size and the movie's length and, for movies, the camera and its imperfections |
+| [Build](/docs/simulated-data/build) | Set the replicates and the set's name, check the set, choose its folder, and build it |
 
 Every page has the same frame:
 
@@ -41,7 +39,7 @@ Every page has the same frame:
 
 Populations, Where in the cell, Switching and Kinetics edit one condition at a time. On those four pages, a row above the cards picks the condition, and the condition you pick stays picked across all four. Loading a recipe or using an example goes back to the first condition. See [Conditions](/docs/simulated-data/populations#conditions).
 
-You can't build while any page has a problem. Each page's footer lists its own problems, then names the other pages to visit, for example "To put right on Switching (all listed on Build)." Build lists every problem, each with a button that goes to its page. Warnings, shown on Build in orange, don't stop you from building.
+You can't build while any page has a problem. Each page's footer lists its own problems, then names the other pages to visit, for example "To put right on Switching (all listed on Build)." Build lists the problems, with a button for each page that has some. Warnings, shown on Build in orange, don't stop you from building.
 
 ## Tracks or movies
 
@@ -87,7 +85,7 @@ Every build also writes its recipe into the set as `recipe.json`, and **Load rec
 smtracker --simulate recipe.json my-set
 ```
 
-A recipe doesn't save the name of a camera preset. After you load one, **Camera and movie** names its preset as "Nikon 2, as measured", whatever the recipe's camera values are. The values themselves are the recipe's.
+A recipe doesn't save the name of a camera preset. After you load one, **Camera and movie** names its preset as *Nikon 2, as measured*, whatever the recipe's camera values are. The values themselves are the recipe's.
 
 {/* TODO(Huy): a loaded recipe always shows the preset "Nikon 2, as measured", whatever its values. Intended? */}
 
