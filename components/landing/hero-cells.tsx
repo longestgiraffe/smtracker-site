@@ -28,7 +28,7 @@ const ZOOM = 2.2; // how much it magnifies
 const DWELL = 4.5; // seconds the loupe follows one molecule before moving to another
 /** engraved on the bezel, as on a real loupe: what it shows, and how much it magnifies */
 const ENGRAVING = 'FLUORESCENCE · 2.2×'; // in English, as the rest of the site (asked 3 Dec 2026; was German, FLUORESZENZ · 2,2×)
-const MAKER = 'AG GRAUMANN · MARBURG'; // the lab that makes SMTracker and its city, along the loupe's top, as old German optics carry theirs
+const MAKER = 'GRAUMANN LAB · MARBURG'; // the lab that makes SMTracker and its city, along the loupe's top, as a lens carries its maker's (English since 3 Dec 2026; was AG GRAUMANN)
 const LOUPE_MARGIN = 0.6; // room around the loupe's prepared pictures for its shadow, in loupe radii
 /** the canvases' pixels per CSS pixel: the screen's, at most 2 (a phone's 3 costs more than twice the pixels and
  * looks the same at this size) */
