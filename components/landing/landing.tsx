@@ -99,9 +99,9 @@ function Reveal({
 }
 
 /** true while a good part of the element is on screen: the pictures inside play only then */
-function useShown<T extends HTMLElement>() {
+function useShown<T extends HTMLElement>(amount = 0.3) {
   const ref = useRef<T>(null);
-  const shown = useInView(ref, { amount: 0.3 });
+  const shown = useInView(ref, { amount });
   return [ref, shown] as const;
 }
 
@@ -173,7 +173,9 @@ export function Landing() {
   // the title's cells stop drawing once they are scrolled away
   const [heroRef, heroShown] = useShown<HTMLElement>();
   const [stampsRef, stampsShown] = useShown<HTMLDivElement>();
-  const [overviewRef, overviewShown] = useShown<HTMLDivElement>();
+  // the instruments: on a phone, one under another, they stand far taller than the screen, so a share of them in view
+  // could never be reached. Any of them in view will do: each switches on only once its own screen is in view
+  const [overviewRef, overviewShown] = useShown<HTMLDivElement>(0);
   const [outlinesRef, outlinesShown] = useShown<HTMLDivElement>();
   const [analysisRef, analysisShown] = useShown<HTMLDivElement>();
 
@@ -360,7 +362,7 @@ export function Landing() {
           // float only while on screen: scrolled away, the float holds where it is (.sm-stamps-still in
           // app/global.css)
             <div
-              className={`relative mx-auto -mb-[4%] aspect-[20/23] w-full max-w-[360px] sm:-mb-[10%] sm:max-w-none sm:aspect-[10/9] ${stampsShown ? '' : 'sm-stamps-still'}`}
+              className={`relative mx-auto -mt-5 -mb-[4%] aspect-[20/22] w-full max-w-[360px] sm:mt-0 sm:-mb-[10%] sm:max-w-none sm:aspect-[10/9] ${stampsShown ? '' : 'sm-stamps-still'}`}
             >
               {SOURCES.map((s, i) => (
                 <div
