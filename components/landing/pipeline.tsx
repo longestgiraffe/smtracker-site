@@ -11,6 +11,7 @@ import { animate, easeInOut, easeOut, useMotionValue, useTransform, type MotionV
 import * as m from 'motion/react-m';
 import { FIELD, cells, dHistogram, jumpHistogram, msdCurves, tracks } from '@/lib/sample-tracks';
 import type { PhaseShape } from '@/components/landing/phase-image';
+import { Still, useSec } from '@/components/landing/demo-still';
 
 /**
  * A 0..1 clock that runs round every `seconds` while playing, and otherwise rests at `rest`: 1, the finished frame
@@ -335,9 +336,153 @@ const EDIT_RESULT: Record<OutlineOp, { text: string; done: number }> = {
   bend: { text: 'Cell 5 bent', done: 0.76 },
 };
 
+/* ---------- the instrument's story: one cell, edited four times ---------- */
+
+// On the instrument's screen the four edits are one story on one cell (the curved cell of the Bend edit): the outline
+// is drawn straight along it (so it does not yet fit), split at its middle, merged back into one, and bent until it
+// fits. Each step starts from where the one before ended, and the pointer stays on screen from one to the next: it
+// comes in at the story's first step and leaves after its last (`first`, `last`), so a key that plays one step alone
+// shows it come and go.
+
+/** the straight outline, as Draw leaves it: the rod from (40, 55) to (160, 55), 36 tall */
+const STRAIGHT = { x: 22, y: 37, w: 156, h: 36, r: 18 } as const;
+
+/** the pointer through `stops` ([time, x, y]), coming in at the start only if `first`, leaving at the end only if `last` */
+function useStoryPath(t: MotionValue<number>, stops: [number, number, number][], first: boolean, last: boolean) {
+  const x = useTransform(t, stops.map((s) => s[0]), stops.map((s) => s[1]), move);
+  const y = useTransform(t, stops.map((s) => s[0]), stops.map((s) => s[2]), move);
+  const show = useTransform(t, [0, 0.05, 0.86, 0.95], [first ? 0 : 1, 1, 1, last ? 0 : 1], move);
+  return { x, y, show };
+}
+
+type StoryProps = { t: MotionValue<number>; first: boolean; last: boolean };
+
+function StoryDraw({ t, first, last }: StoryProps) {
+  // click one pole, drag to the other: a straight outline along the curved cell
+  const c = useStoryPath(t, [[0, 150, 98], [0.15, 40, 55], [0.22, 40, 55], [0.6, 160, 55], [1, 160, 55]], first, last);
+  const click = useClick(t, 0.17, 0.6);
+  const width = useTransform(t, [0.22, 0.6], [36, STRAIGHT.w], move);
+  const drawn = useTransform(t, [0.175, 0.215], [0, 1], appear);
+  const end = useTransform(t, [0.6, 0.64], [0, 1], appear);
+  const handles = useTransform(t, [0.7, 0.8], [1, 0], move);
+  const startHandle = useTransform([drawn, handles], ([a, b]: number[]) => a * b);
+  const endHandle = useTransform([end, handles], ([a, b]: number[]) => a * b);
+  return (
+    <>
+      <m.rect x={STRAIGHT.x} y={STRAIGHT.y} height={STRAIGHT.h} rx={STRAIGHT.r} {...OUT} style={{ width, opacity: drawn }} />
+      <Handle x={40} y={55} on={startHandle} />
+      <Handle x={160} y={55} on={endHandle} />
+      <Cursor {...c} click={click} />
+    </>
+  );
+}
+
+function StorySplit({ t, first, last }: StoryProps) {
+  // a click at its middle cuts the outline in two; the halves keep its outer edges, only the middle closes up
+  const c = useStoryPath(t, [[0, 160, 55], [0.25, 100, 55], [1, 100, 55]], first, last);
+  const click = useClick(t, 0.28);
+  const cut = useTransform(t, [0.3, 0.45], [0, 1], move);
+  const cutOn = useTransform(t, [0.29, 0.31, 0.48, 0.55], [0, 1, 1, 0], clamp);
+  const one = useTransform(t, [0.48, 0.55], [1, 0], move);
+  const two = useTransform(t, [0.48, 0.55], [0, 1], move);
+  const half = (STRAIGHT.w - 2) / 2;
+  return (
+    <>
+      <m.rect x={STRAIGHT.x} y={STRAIGHT.y} width={STRAIGHT.w} height={STRAIGHT.h} rx={STRAIGHT.r} {...OUT} style={{ opacity: one }} />
+      <m.path d="M100 30 V80" {...OUT} strokeLinecap="round" style={{ pathLength: cut, opacity: cutOn }} />
+      <m.g style={{ opacity: two }}>
+        <rect x={STRAIGHT.x} y={STRAIGHT.y} width={half} height={STRAIGHT.h} rx={STRAIGHT.r} {...OUT} />
+        <rect x={STRAIGHT.x + half + 2} y={STRAIGHT.y} width={half} height={STRAIGHT.h} rx={STRAIGHT.r} {...OUT} />
+      </m.g>
+      <Cursor {...c} click={click} />
+    </>
+  );
+}
+
+function StoryMerge({ t, first, last }: StoryProps) {
+  // click both halves, and they become one outline again
+  const c = useStoryPath(t, [[0, 100, 55], [0.18, 60, 55], [0.3, 60, 55], [0.42, 140, 55], [1, 140, 55]], first, last);
+  const click = useClick(t, 0.2, 0.44);
+  const pickA = useTransform(t, [0.2, 0.24], [0, 0.3], appear);
+  const pickB = useTransform(t, [0.44, 0.48], [0, 0.3], appear);
+  const two = useTransform(t, [0.55, 0.62], [1, 0], move);
+  const one = useTransform(t, [0.55, 0.62], [0, 1], move);
+  const half = (STRAIGHT.w - 2) / 2;
+  const halves = [STRAIGHT.x, STRAIGHT.x + half + 2];
+  return (
+    <>
+      <m.g style={{ opacity: two }}>
+        {halves.map((x, k) => (
+          <g key={x}>
+            <m.rect x={x} y={STRAIGHT.y} width={half} height={STRAIGHT.h} rx={STRAIGHT.r} fill="var(--ill-spot)" style={{ opacity: k ? pickB : pickA }} />
+            <rect x={x} y={STRAIGHT.y} width={half} height={STRAIGHT.h} rx={STRAIGHT.r} {...OUT} />
+          </g>
+        ))}
+      </m.g>
+      <m.rect x={STRAIGHT.x} y={STRAIGHT.y} width={STRAIGHT.w} height={STRAIGHT.h} rx={STRAIGHT.r} {...OUT} style={{ opacity: one }} />
+      <Cursor {...c} click={click} />
+    </>
+  );
+}
+
+function StoryBend({ t, first, last }: StoryProps) {
+  // the straight outline bent one edge at a time, as in the editor, until it fits the curved cell
+  const c = useStoryPath(
+    t,
+    [
+      [0, 140, 55],
+      [0.12, 100, 37],
+      [0.16, 100, 37],
+      [0.38, 100, 23],
+      [0.48, 100, 73],
+      [0.52, 100, 73],
+      [0.76, 100, 57],
+      [1, 100, 57],
+    ],
+    first,
+    last,
+  );
+  const click = useClick(t, 0.13, 0.49);
+  const top = useTransform(t, [0.16, 0.38], [37, 23], move);
+  const bot = useTransform(t, [0.52, 0.76], [73, 57], move);
+  const d = useTransform([top, bot], ([a, b]: number[]) => rod(a, b));
+  const handleOn = useTransform(t, [0.05, 0.1, 0.8, 0.84], [0, 1, 1, 0], move);
+  const topY = useTransform(top, (v) => v - 3.5);
+  const botY = useTransform(bot, (v) => v - 3.5);
+  return (
+    <>
+      <m.path d={d} {...OUT} strokeLinejoin="round" />
+      <m.rect x="96.5" y={topY} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: handleOn }} />
+      <m.rect x="96.5" y={botY} width="7" height="7" rx="1.5" fill="var(--ill-paper)" stroke="var(--ill-track)" strokeWidth="1.25" style={{ opacity: handleOn }} />
+      <Cursor {...c} click={click} />
+    </>
+  );
+}
+
+const STORY = { draw: StoryDraw, split: StorySplit, merge: StoryMerge, bend: StoryBend };
+/** what each step of the story did, and when in its time it is done */
+const STORY_RESULT: Record<OutlineOp, { text: string; done: number }> = {
+  draw: { text: 'Cell 1 drawn', done: 0.62 },
+  split: { text: 'Cell 1 split in two', done: 0.55 },
+  merge: { text: 'Cells 1 and 2 merged', done: 0.62 },
+  bend: { text: 'Cell 1 bent', done: 0.76 },
+};
+
 /** the Cell outlines screen's legend: the tool at work, and what it did once it has done it */
-function OutlineLegend({ op, name, t, playing }: { op: OutlineOp; name: string; t: MotionValue<number>; playing: boolean }) {
-  const { text, done } = EDIT_RESULT[op];
+function OutlineLegend({
+  op,
+  name,
+  t,
+  playing,
+  results = EDIT_RESULT,
+}: {
+  op: OutlineOp;
+  name: string;
+  t: MotionValue<number>;
+  playing: boolean;
+  results?: Record<OutlineOp, { text: string; done: number }>;
+}) {
+  const { text, done } = results[op];
   const shown = useTransform(t, [done, done + 0.06], [0, 1], clamp);
   return <ScreenLegend first={`${name} tool`} second={text} secondOpacity={playing ? shown : undefined} />;
 }
@@ -355,10 +500,58 @@ function OutlineEditView({ op, playing, offset = 0 }: { op: OutlineOp; playing: 
   );
 }
 
+/** each edit's time on the instrument's screen, in s (the Cell outlines section's own edits take 3.4 s) */
+const OUTLINE_RUN = 2.5;
+
 /**
- * The four edits one after another on one clock, each named as it plays. `from`: the edit to start with (the one
- * pressed on the instrument's keys; remount to start again from another); the others follow in turn. `onShow` hears
- * which edit is on screen. `label`: the edit's name in the corner (off when keys beside the screen already name it).
+ * One step of the story on the screen. Its own time is its slice of the story's clock (`clock` from `at` to `at + 1`),
+ * held at 0 before it and at 1 after it, so a step that has just finished stays on its last frame until the next one
+ * replaces it (never a frame back at its start).
+ */
+function StoryStep({
+  clock,
+  at,
+  shown,
+  first,
+  last,
+  playing,
+  label,
+}: {
+  clock: MotionValue<number>;
+  at: number;
+  shown: number;
+  first: boolean;
+  last: boolean;
+  playing: boolean;
+  label: boolean;
+}) {
+  const t = useTransform(clock, (v) => Math.min(1, Math.max(0, v - at)));
+  const cur = OUTLINE_OPS[shown];
+  const Edit = STORY[cur.op];
+  return (
+    <>
+      {/* the image fills the card (slice: the drawing's sides, empty ground, are trimmed to the card's shape) */}
+      <svg viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" className="sm-redraw size-full" role="img" aria-label={`Cell outline edit: ${cur.name}`}>
+        {/* the edit a little smaller than the drawing it was laid out on, centered, so the cells sit with room around
+            them on the screen */}
+        <g transform="translate(100 55) scale(0.82) translate(-100 -55)">
+          {/* the one cell the story is about, under every edit */}
+          <Cells shapes={SHAPES.bend} />
+          <Edit t={t} first={first} last={last} />
+        </g>
+      </svg>
+      <OutlineLegend op={cur.op} name={cur.name} t={t} playing={playing} results={STORY_RESULT} />
+      {label ? <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-(--ill-ink)">{cur.name}</span> : null}
+    </>
+  );
+}
+
+/**
+ * The instrument's four edits as one story on one cell (above), one after another, each named as it plays. One clock
+ * runs through the whole run, 0 to the number of edits played, each edit taking one unit of it. `from`: the edit to
+ * start with (the one pressed on the instrument's keys; remount to start again from another); the others follow in
+ * turn. `onShow` hears which edit is on screen. `label`: the edit's name in the corner (off when keys beside the screen
+ * already name it).
  */
 function OutlinesDemoView({
   playing,
@@ -370,57 +563,56 @@ function OutlinesDemoView({
   label = true,
 }: {
   playing: boolean;
-  /** how many edits to play, from `from`, before it rests on the last one finished (Infinity: for as long as it plays) */
+  /** how many edits to play, from `from`, before it rests on the last one finished (Infinity: the rest of the story) */
   count?: number;
   /** hears when the `count` edits have played */
   onDone?: () => void;
-  /** not playing for good (reduced motion): it rests on its finished edit; otherwise it waits on its first frame */
+  /** not playing for good (reduced motion): it rests on a finished edit; otherwise it waits on its first frame */
   still?: boolean;
   from?: number;
   onShow?: (i: number) => void;
   label?: boolean;
 }) {
-  const t = useLoop(3.4, playing, 0, still ? 1 : 0, count);
-  const [i, setI] = useState(from);
+  const n = Number.isFinite(count) ? count : OUTLINE_OPS.length - from;
+  // under reduced motion with no key pressed, the story's end: the cell bent
+  const restAtEnd = still && !Number.isFinite(count);
+  const first0 = restAtEnd ? OUTLINE_OPS.length - 1 : from;
+  const clock = useMotionValue(playing ? 0 : still ? 1 : 0);
+  const [k, setK] = useState(0);
   useEffect(() => {
-    if (!playing || !Number.isFinite(count) || !onDone) return;
-    const id = setTimeout(onDone, 3.4 * count * 1000);
+    if (!playing) {
+      clock.set(still ? 1 : 0);
+      return;
+    }
+    clock.set(0);
+    const a = animate(clock, n, { duration: OUTLINE_RUN * n, ease: 'linear' });
+    // the edit on screen is the whole units the clock has passed (the last one stays once it ends)
+    const off = clock.on('change', (v) => setK(Math.min(n - 1, Math.floor(v))));
+    return () => {
+      a.stop();
+      off();
+    };
+  }, [playing, still, n, clock]);
+  useEffect(() => {
+    if (!playing || !onDone) return;
+    const id = setTimeout(onDone, OUTLINE_RUN * n * 1000);
     return () => clearTimeout(id);
-  }, [playing, count, onDone]);
-  useEffect(() => {
-    if (!playing) return;
-    let prev = t.get();
-    // each time the clock comes round, the next edit starts
-    return t.on('change', (v) => {
-      if (v < prev - 0.5) setI((k) => (k + 1) % OUTLINE_OPS.length);
-      prev = v;
-    });
-  }, [playing, t]);
-  // at rest (and under reduced motion) it shows the finished edit it starts with
-  const shown = playing ? i : from;
+  }, [playing, n, onDone]);
+  const step = playing ? k : 0;
+  const shown = (first0 + step) % OUTLINE_OPS.length;
   useEffect(() => onShow?.(shown), [shown, onShow]);
-  const cur = OUTLINE_OPS[shown];
-  const Edit = EDITS[cur.op];
   return (
     <div className="@container relative size-full">
-      {/* the image fills the card (slice: the drawing's sides, empty ground, are trimmed to the card's shape) */}
-      <svg
-        viewBox="0 0 200 110"
-        preserveAspectRatio="xMidYMid slice"
-        className="sm-redraw size-full"
-        role="img"
-        aria-label={`Cell outline edit: ${cur.name}`}
-      >
-        {/* the edit a little smaller than the drawing it was laid out on, centered, so the cells sit with room around
-            them on the screen */}
-        <g transform="translate(100 55) scale(0.82) translate(-100 -55)">
-          <Edit key={cur.op} t={t} />
-        </g>
-      </svg>
-      <OutlineLegend key={cur.op} op={cur.op} name={cur.name} t={t} playing={playing || !still} />
-      {label ? (
-        <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-(--ill-ink)">{cur.name}</span>
-      ) : null}
+      <StoryStep
+        key={step}
+        clock={clock}
+        at={step}
+        shown={shown}
+        first={step === 0}
+        last={!playing || step === n - 1}
+        playing={playing || !still}
+        label={label}
+      />
     </div>
   );
 }
@@ -493,7 +685,16 @@ const curve = (fn: (r: number) => number) =>
     return `${i ? 'L' : 'M'}${SQD_X(nm).toFixed(1)} ${SQD_Y(fn(nm / 1000)).toFixed(1)}`;
   }).join(' ');
 
+/**
+ * How fast the instrument's analyses build up: the charts' delays and durations are written at the original, slower
+ * pace and played at this share of it (about 2.2 s an analysis, its numbers up by about 1.5 s). `sec` turns a time written below into the time it
+ * plays at.
+ */
+const PACE = 0.55;
+const sec = (t: number) => Math.round(t * PACE * 100) / 100;
+
 function Sqd() {
+  const sec = useSec(PACE);
   const bins = Array.from({ length: 40 }, (_, i) => {
     const r = (i + 0.5) * 12.5;
     const v = SQD_POPS.reduce((a, p) => a + p.f * pop(r / 1000, p.d), 0) * (1 + jitter(i + 1) * 0.12);
@@ -527,7 +728,7 @@ function Sqd() {
           strokeWidth="0.9"
           initial={{ pathLength: 0 }}
           animate={{ pathLength: 1 }}
-          transition={{ delay: 1.15 + i * 0.18, duration: 0.7 }}
+          transition={{ delay: sec(1.15 + i * 0.18), duration: sec(0.7) }}
         />
       ))}
       <m.path
@@ -538,11 +739,11 @@ function Sqd() {
         strokeLinejoin="round"
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
-        transition={{ delay: 1.75, duration: 0.8 }}
+        transition={{ delay: sec(1.75), duration: sec(0.8) }}
       />
       <line x1="12" y1="108" x2="192" y2="108" stroke={INK} strokeWidth="0.8" />
       {/* the result, as the app's legend gives it */}
-      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.4, duration: 0.4 }} style={MONO} fontSize="6.4">
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: sec(2.4), duration: sec(0.4) }} style={MONO} fontSize="6.4">
         <text x="12" y="16" fill={BRIGHT}>3 populations</text>
         <text x="12" y="25" fill={INK}>D 0.057 · 0.146 · 0.525 µm²/s</text>
         <text x="192" y="118" fill={INK} textAnchor="end">jump distance, 0–500 nm</text>
@@ -560,6 +761,7 @@ const MSD_X = (s: number) => 16 + (s / 0.2) * 174;
 const MSD_Y = (v: number) => 108 - (v / 0.35) * 82;
 
 function Msd() {
+  const sec = useSec(PACE);
   return (
     <>
       <path d="M16 22 V108 H192" fill="none" stroke={INK} strokeWidth="0.8" />
@@ -580,7 +782,7 @@ function Msd() {
                 strokeWidth="0.9"
                 initial={{ opacity: 0, scale: 0.4 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.2 + i * 0.09 + ci * 0.05, duration: 0.25 }}
+                transition={{ delay: sec(0.2 + i * 0.09 + ci * 0.05), duration: sec(0.25) }}
               />
             ))}
             <m.line
@@ -592,7 +794,7 @@ function Msd() {
               strokeWidth="1.4"
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ delay: 1.3 + ci * 0.15, duration: 0.5 }}
+              transition={{ delay: sec(1.3 + ci * 0.15), duration: sec(0.5) }}
             />
             <m.line
               x1={r2(MSD_X(0.08))}
@@ -604,12 +806,12 @@ function Msd() {
               strokeDasharray="3 2.4"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 1.8 + ci * 0.15, duration: 0.4 }}
+              transition={{ delay: sec(1.8 + ci * 0.15), duration: sec(0.4) }}
             />
           </g>
         );
       })}
-      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.3, duration: 0.4 }} style={MONO} fontSize="6.4">
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: sec(2.3), duration: sec(0.4) }} style={MONO} fontSize="6.4">
         <text x="22" y="16" fill={BRIGHT}>D = 0.437 µm²/s</text>
         <text x="22" y="25" fill={INK}>D = 0.349 µm²/s</text>
         <text x="192" y="118" fill={INK} textAnchor="end">lag time, 0–0.2 s</text>
@@ -655,6 +857,7 @@ const MAP_STEPS = MAP_BINS.reduce<(typeof MAP_BINS)[]>((groups, b) => {
 }, []).filter(Boolean);
 
 function SpatialMap() {
+  const sec = useSec(PACE);
   const bw = MAP.w / MAP.cols;
   const bh = MAP.h / MAP.rows;
   return (
@@ -669,7 +872,7 @@ function SpatialMap() {
         </g>
       ))}
       <rect x={MAP.x} y={MAP.y} width={MAP.w} height={MAP.h} rx={MAP.h / 2} fill="none" stroke={INK} strokeWidth="1" />
-      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.1, duration: 0.4 }} style={MONO} fontSize="6.4">
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: sec(2.1), duration: sec(0.4) }} style={MONO} fontSize="6.4">
         <text x="22" y="16" fill={BRIGHT}>All jumps</text>
         <text x="22" y="25" fill={INK}>90,041 steps · Condition 1</text>
         {/* the color scale, low to high */}
@@ -684,8 +887,9 @@ function SpatialMap() {
 }
 
 const CHARTS = [Sqd, Msd, SpatialMap];
-/** how long each analysis runs before the next */
-const RUN = 3.8;
+/** how long each analysis runs before the next, at the original pace (played at PACE): its numbers are up by 2.8, and
+ *  stay a moment to be read */
+const RUN = 4;
 
 /**
  * The three analyses on the instrument's screen, each building up as it runs, then the next. `from`: the one to start
@@ -720,7 +924,7 @@ function AnalysisDemoView({
     if (!playing) return;
     const last = n >= count - 1;
     if (last && !onDone) return;
-    const id = setTimeout(() => (last ? onDone?.() : setN((k) => k + 1)), RUN * 1000);
+    const id = setTimeout(() => (last ? onDone?.() : setN((k) => k + 1)), sec(RUN) * 1000);
     return () => clearTimeout(id);
   }, [playing, n, count, onDone]);
   const k = (from + (playing ? n : 0)) % CHARTS.length;
@@ -736,7 +940,15 @@ function AnalysisDemoView({
         aria-label={ANALYSES[k]}
       >
         {/* under reduced motion the finished figure; waiting to play, nothing yet */}
-        <g>{playing ? <Chart key={n} /> : still ? <Chart key="still" /> : null}</g>
+        <g>
+          {playing ? (
+            <Chart key={n} />
+          ) : still ? (
+            <Still>
+              <Chart key="still" />
+            </Still>
+          ) : null}
+        </g>
       </svg>
       {label ? (
         <span className="absolute top-[3%] left-[3%] font-card text-[clamp(11px,4.4cqw,14px)] text-(--ill-ink)">{ANALYSES[k]}</span>

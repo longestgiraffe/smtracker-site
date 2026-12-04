@@ -50,13 +50,6 @@ export const KeyIcon = {
       <path d="M2.6 4.2 L7.8 8 L2.6 11.8 Z M8 4.2 L13.2 8 L8 11.8 Z" fill="currentColor" stroke="none" />
     </Glyph>
   ),
-  // the instruments' power button: the power symbol
-  power: (
-    <Glyph>
-      <path d="M8 2.6 V7.6" />
-      <path d="M5 4.4 A5 5 0 1 0 11 4.4" />
-    </Glyph>
-  ),
   // outline edits
   draw: (
     <Glyph>

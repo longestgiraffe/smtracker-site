@@ -809,63 +809,37 @@ html:not(.dark) #nd-sidebar-mobile a:not([data-active='true']):not(:hover) {
     0 0 1.5px 0.5px rgb(255 120 60 / 0.85),
     0 0 7px 1px rgb(255 110 50 / 0.28);
 }
-/* the power button in the band above the screen: a small round cap with the power symbol, its light beside it.
-   Small to see, but its tap area reaches past it (::before), so it is easy to hit */
-.sm-power {
-  color: #5a5954;
-  font-size: 13px;
+/* a key whose screen waits for it: its light fades slowly up and down, once every 2.4 s (far below the 3 a second
+   that can trigger seizures, and a soft fade, never a flash). Under reduced motion it stays lit */
+.sm-key[data-blink] .sm-light {
+  position: relative;
 }
-.sm-power::before {
+.sm-key[data-blink] .sm-light::after {
   content: '';
   position: absolute;
-  inset: -12px -10px;
-}
-.sm-power:focus-visible {
-  outline: 2px solid #171717;
-  outline-offset: 3px;
-  border-radius: 6px;
-}
-.sm-power-cap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 12px;
-  height: 12px;
+  inset: 0;
   border-radius: 50%;
-  color: #3d3c38;
-  background: linear-gradient(#dcdbd5, #d3d2cc);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 -1px 0 rgb(0 0 0 / 0.1),
-    0 0 0 1px rgb(0 0 0 / 0.1),
-    0 1px 1.5px rgb(0 0 0 / 0.2);
-  transition:
-    background 0.15s,
-    transform 0.1s;
-}
-.sm-power-cap svg {
-  width: 8px;
-  height: 8px;
-}
-.sm-power:hover .sm-power-cap {
-  background: linear-gradient(#d6d5cf, #cdccc6);
-}
-/* pressed, by a finger or by the landing page's hand: the cap sinks into the case */
-.sm-power:active .sm-power-cap,
-.sm-power[data-pressed] .sm-power-cap {
-  transform: translateY(1px);
-  background: linear-gradient(#cfcec8, #d6d5cf);
-  box-shadow:
-    inset 0 1px 2px rgb(0 0 0 / 0.22),
-    0 0 0 1px rgb(0 0 0 / 0.1);
-}
-.sm-power[data-on] .sm-light {
   background:
     radial-gradient(circle at 50% 28%, rgb(255 255 255 / 0.7) 0 12%, transparent 26%),
     radial-gradient(circle at 50% 50%, #fff4e6 0%, #ffb27f 28%, #ff6a2c 62%, #e0461a 100%);
   box-shadow:
     0 0 1.5px 0.5px rgb(255 120 60 / 0.85),
     0 0 7px 1px rgb(255 110 50 / 0.28);
+  animation: sm-blink 2.4s ease-in-out infinite;
+}
+@keyframes sm-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.08;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm-key[data-blink] .sm-light::after {
+    animation: none;
+  }
 }
 /* a screen switched off: the LCD unlit, a dark olive over all it holds; switched on, it lights up over half a second */
 .sm-screen-off {

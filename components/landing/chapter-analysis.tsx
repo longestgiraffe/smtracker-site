@@ -473,6 +473,7 @@ const OVERVIEW = [
 function Key({
   children,
   on = false,
+  blink = false,
   onClick,
   label,
   disabled = false,
@@ -482,6 +483,8 @@ function Key({
 }: {
   children: ReactNode;
   on?: boolean;
+  /** its light blinks slowly: the screen waits for this key */
+  blink?: boolean;
   onClick: () => void;
   label?: string;
   disabled?: boolean;
@@ -499,6 +502,7 @@ function Key({
       disabled={disabled}
       onClick={onClick}
       data-on={on || undefined}
+      data-blink={blink || undefined}
       className="sm-key flex min-h-11 min-w-0 flex-1 flex-col items-center gap-[0.45em] pt-[0.15em] pb-[0.1em]"
     >
       <span aria-hidden="true" className="sm-light" />
@@ -512,8 +516,7 @@ function Key({
 
 /**
  * An instrument: a body with its screen (the demo) and a row of keys under it, its name and line printed on the page
- * beneath. Its power button sits in the band of case above the screen, opposite the maker's mark; switched off, the
- * screen is a dark, unlit LCD. `onView`: hears whether most of its screen is in view, each time that changes.
+ * beneath. Switched off (`power` false), the screen is a dark, unlit LCD. `onView`: hears whether most of its screen is in view, each time that changes.
  */
 function Instrument({
   title,
@@ -523,9 +526,6 @@ function Instrument({
   keys,
   keysLabel,
   power,
-  onPower,
-  powerRef,
-  pressed = false,
   onView,
 }: {
   title: string;
@@ -535,10 +535,6 @@ function Instrument({
   keys: ReactNode;
   keysLabel: string;
   power: boolean;
-  onPower: () => void;
-  powerRef?: (el: HTMLButtonElement | null) => void;
-  /** held down by the hand */
-  pressed?: boolean;
   onView?: (inView: boolean) => void;
 }) {
   const screenRef = useRef<HTMLDivElement>(null);
@@ -552,38 +548,22 @@ function Instrument({
     <figure className="row-span-2 m-0 grid grid-rows-subgrid gap-y-0">
       {/* upright, as devices stand (the page's loose prints and stamps are the ones tilted), which also keeps the
           small printed names crisp */}
-      <div className="sm-instrument @container relative rounded-[14px] px-[3.5%] pt-[7%] pb-[3%]">
+      <div className="sm-instrument @container relative rounded-[14px] px-[3.5%] pt-[5%] pb-[3%]">
         {/* the maker's mark, printed small in the band of case above the screen, centered in it and lined up with the
-            screen's left edge, as Braun printed its name. The case's padding is of its full width (7% on top, 3.5%
-            at the sides), but cqw is of its content box (93% of it), so the top band is 100cqw*7/93 and the side
+            screen's left edge, as Braun printed its name. The case's padding is of its full width (5% on top, 3.5%
+            at the sides), but cqw is of its content box (93% of it), so the top band is 100cqw*5/93 and the side
             100cqw*3.5/93. The screen's 4px bezel ring (.sm-screen) covers the bottom of the band, so the band's
-            visible middle is (100cqw*7/93 - 4px) / 2 */}
+            visible middle is (100cqw*5/93 - 4px) / 2 */}
         <span
           aria-hidden="true"
-          className="sm-mark absolute top-[calc(100cqw*7/186-2px)] left-[calc(100cqw*7/186)] -translate-y-1/2"
+          className="sm-mark absolute top-[calc(100cqw*5/186-2px)] left-[calc(100cqw*7/186)] -translate-y-1/2"
         >
           SMTracker
         </span>
-        {/* the power button, in the same band, lined up with the screen's right edge: a small light, then the button */}
-        <button
-          ref={powerRef}
-          type="button"
-          aria-pressed={power}
-          aria-label={`${title}: power`}
-          onClick={onPower}
-          data-on={power || undefined}
-          data-pressed={pressed || undefined}
-          className="sm-power absolute top-[calc(100cqw*7/186-2px)] right-[calc(100cqw*7/186)] flex -translate-y-1/2 items-center gap-[5px]"
-        >
-          <span aria-hidden="true" className="sm-light text-[13px]" />
-          <span aria-hidden="true" className="sm-power-cap">
-            {KeyIcon.power}
-          </span>
-        </button>
         <div ref={screenRef} className={`${palette} sm-screen relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-(--ill-ground)`}>
           {screen}
-          {/* switched off: the LCD unlit, a dark olive over whatever the screen holds; it fades away as the power
-              comes on */}
+          {/* switched off: the LCD unlit, a dark olive over whatever the screen holds; it fades away as it
+              switches on */}
           <span aria-hidden="true" data-on={power || undefined} className="sm-screen-off pointer-events-none absolute inset-0" />
           {/* the LCD's print grain, one fixed texture over the whole screen (.sm-screen-grain in app/global.css) */}
           <span aria-hidden="true" className="sm-screen-grain pointer-events-none absolute inset-0" />
@@ -601,251 +581,94 @@ function Instrument({
   );
 }
 
-/**
- * The hand: a white cartoon glove, after the classic pointing glove. A broad index finger, bowed like a real finger, points up and to
- * the left and ends in a round tip; a short round thumb sticks out to the left beneath it; the curled fingers show as two bumps along
- * the top; the cuff shows below the wrist; a soft gray shade runs along the lower edges. Drawn on a 300-unit grid
- * (scaled to 30), with the fingertip at (14, 26) of it; 26 px tall, which puts the fingertip 1.8 px across and 2.8 px
- * down from the drawing's corner.
- */
-function Hand() {
-  const ink = '#2f2e2b';
-  const shade = '#d6d5cf';
-  // an id safe inside url(#…): React's ids carry colons
-  const id = `hand${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const cuff = 'M165 255 C210 252 250 240 272 222 C290 230 300 262 292 285 C270 305 220 318 186 318 C170 300 165 275 165 255 Z';
-  const glove =
-    'M40 8 C78 12 106 36 122 64 C124 50 160 46 178 68 C196 56 246 62 256 92 C276 130 282 190 268 232 C240 252 200 262 172 262 C120 254 72 238 48 222 C26 208 28 168 54 166 C70 165 84 166 96 162 C74 120 50 80 18 58 C0 36 12 -2 40 8 Z';
-  return (
-    <svg viewBox="-1 -1 32 34" aria-hidden="true" className="block h-[26px] w-auto overflow-visible drop-shadow-[0_1px_2px_rgb(0_0_0/0.22)]">
-      <defs>
-        <clipPath id={`${id}-cuff`}>
-          <path d={cuff} transform="scale(0.1)" />
-        </clipPath>
-        <clipPath id={`${id}-glove`}>
-          <path d={glove} transform="scale(0.1)" />
-        </clipPath>
-      </defs>
-      {/* each part: its white, then the gray shade laid along its lower edges (a wide stroke on the edge itself, cut
-          to the inside, so it meets the outline with no white gap), then the outline over both */}
-      <g clipPath={`url(#${id}-cuff)`}>
-        <g transform="scale(0.1)" strokeLinecap="round">
-          <path d={cuff} fill="#ffffff" />
-          <path d="M292 285 C270 305 220 318 186 318" fill="none" stroke={shade} strokeWidth="40" />
-        </g>
-      </g>
-      <path d={cuff} transform="scale(0.1)" fill="none" stroke={ink} strokeWidth="16" strokeLinejoin="round" />
-      {/* the glove: along the finger's top edge, over the two curled fingers, down the back, along the wrist, round
-          the thumb, and up the finger's lower edge to its round tip */}
-      <g clipPath={`url(#${id}-glove)`}>
-        <g transform="scale(0.1)" strokeLinecap="round">
-          <path d={glove} fill="#ffffff" />
-          <path d="M96 162 C74 120 50 80 18 58 M172 262 C120 254 72 238 48 222 C30 212 26 196 30 184" fill="none" stroke={shade} strokeWidth="40" />
-        </g>
-      </g>
-      <g transform="scale(0.1)" fill="none" stroke={ink} strokeLinejoin="round" strokeLinecap="round">
-        <path d={glove} strokeWidth="16" />
-        {/* the crease where the finger meets the fist, and the curled fingers' knuckles */}
-        <path d="M122 64 C132 74 138 86 138 98" strokeWidth="11" />
-        <path d="M192 96 c4 4 6 9 5 14 M234 100 c4 4 5 8 4 12" strokeWidth="9" />
-      </g>
-    </svg>
-  );
-}
-
-/** true from tablet width up, where the instruments stand side by side and the hand can go from one to the next */
-function useSideBySide() {
-  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 768px)').matches);
-  useEffect(() => {
-    const q = window.matchMedia('(min-width: 768px)');
-    const on = () => setWide(q.matches);
-    q.addEventListener('change', on);
-    return () => q.removeEventListener('change', on);
-  }, []);
-  return wide;
-}
-
 /** how many steps each instrument has: Tracking's pages, the outline edits, the analyses, the simulated data's steps */
 const STEPS = [TRACKING_STEPS.length, OUTLINE_OPS.length, 3, SIMULATED_STEPS.length];
-type Run = { from: number; count: number; press: number };
+/** what a screen shows: `count` steps from `from`, played, or (`play` false) drawn at once on their finished frame.
+ *  `press` counts the presses, so each one starts its screen again */
+type Run = { from: number; count: number; play: boolean; press: number };
+/** how far apart instruments that come into view together switch on, in ms: a row of lights coming on, not one flash */
+const SWITCH_GAP = 180;
+/** Tracking's Track key, pressed once to show the settings and again to run them */
+const TRACK_KEY = TRACKING_STEPS.length - 1;
 
 /**
- * "From start to finish": four instruments, one per stage, each with a screen showing its demo and real keys that
- * drive it (Tracking: crop, calibrate, track; Cell outlines: the four edits; Analyses: the three analyses; Simulated
- * data: recipe, build, compare). They start switched off. Once the section is in view, a hand switches them on one
- * at a time: each plays its steps once and rests on its last, then the hand moves to the next, so each stage reads as
- * one a person starts. The visitor can take over at any time: a power button switches an instrument on (it plays its
- * steps once) or off, a key plays that one step, and the hand skips an instrument already on. The hand goes to an
- * instrument only once its screen is in view (on a tablet, two by two, the row below waits until it is scrolled to),
- * and waits when the section is scrolled away. On phones, one under another, there is no hand: each switches on as
- * its screen comes into view. Under reduced motion all four start on, showing their finished steps. Two by two from
- * tablet width, four in a row on wide screens.
+ * "From start to finish": four instruments, one per stage, each with a screen and real keys that drive it (Tracking:
+ * crop, calibrate, track; Cell outlines: the four edits; Analyses: the three analyses; Simulated data: recipe, build,
+ * compare). The section's message is that SMTracker does many things, which a glance takes in, so nothing makes the
+ * visitor wait for it: each instrument switches on as its screen comes into view (several at once come on one after
+ * another, a moment apart) and shows its last step finished, with no build-up: the tracks linked, the cell bent, the
+ * Spatial Map, the truth beside the fit. The steps themselves are there for whoever wants them: a key plays its step,
+ * then the screen rests on it, finished. Under reduced motion all four start on and a key shows its step finished. Two by two from tablet width, four in a row on wide
+ * screens.
  */
 function OverviewCardsView({ playing, still = false }: { playing: boolean; still?: boolean }) {
-  const wide = useSideBySide();
   const [power, setPower] = useState<boolean[]>(() => STEPS.map(() => still));
-  const [runs, setRuns] = useState<Run[]>(() => STEPS.map(() => ({ from: 0, count: Infinity, press: 0 })));
-  const [shown, setShown] = useState<number[]>(() => STEPS.map(() => 0));
-  // the hand: the instrument it is on (4: done), and whether it has switched that one on and waits for it to finish
-  const [relay, setRelay] = useState(still ? STEPS.length : 0);
-  const [waiting, setWaiting] = useState(false);
-
-  // switch one on: it plays `count` steps from `from`, then rests
-  const start = useCallback((i: number, from: number, count: number) => {
-    setPower((p) => p.map((v, j) => (j === i ? true : v)));
-    setRuns((r) => r.map((v, j) => (j === i ? { from, count, press: v.press + 1 } : v)));
-  }, []);
-  const togglePower = useCallback(
-    (i: number) => {
-      if (power[i]) {
-        setPower((p) => p.map((v, j) => (j === i ? false : v)));
-        // switched off while the hand waited on it: the hand moves on
-        if (i === relay && waiting) {
-          setWaiting(false);
-          setRelay(i + 1);
-        }
-      } else start(i, 0, STEPS[i]);
+  const [runs, setRuns] = useState<Run[]>(() => STEPS.map((n) => ({ from: n - 1, count: 1, play: false, press: 0 })));
+  const [shown, setShown] = useState<number[]>(() => STEPS.map((n) => n - 1));
+  // play `count` steps from `from`, then rest on the last (under reduced motion: show the step `from` finished)
+  const play = useCallback(
+    (i: number, from: number, count: number) => {
+      setPower((p) => p.map((v, j) => (j === i ? true : v)));
+      setRuns((r) => r.map((v, j) => (j === i ? { from, count, play: !still, press: v.press + 1 } : v)));
     },
-    [power, relay, waiting, start],
-  );
-  const done = useCallback(
-    (i: number) => {
-      if (i === relay && waiting) {
-        setWaiting(false);
-        setRelay(i + 1);
-      }
-    },
-    [relay, waiting],
+    [still],
   );
   // stable callbacks for the memoized screens, one set per instrument
   const [onShow] = useState(() => STEPS.map((_, i) => (k: number) => setShown((s) => (s[i] === k ? s : s.map((v, j) => (j === i ? k : v))))));
-  const doneRef = useRef(done);
-  useEffect(() => {
-    doneRef.current = done;
-  }, [done]);
-  const [onDone] = useState(() => STEPS.map((_, i) => () => doneRef.current(i)));
-  // which screens are in view: on phones each switches itself on as its screen comes into view (unless the visitor
-  // got there first); side by side, the hand goes to one only once its screen is in view
   const [inView, setInView] = useState<boolean[]>(() => STEPS.map(() => false));
-  const touched = useRef(STEPS.map(() => false));
-  const viewRef = useRef((i: number, v: boolean) => void [i, v]);
-  const [onView] = useState(() => STEPS.map((_, i) => (v: boolean) => viewRef.current(i, v)));
-  useEffect(() => {
-    viewRef.current = (i: number, v: boolean) => {
-      setInView((s) => (s[i] === v ? s : s.map((x, j) => (j === i ? v : x))));
-      if (!v || wide || still || touched.current[i]) return;
-      touched.current[i] = true;
-      start(i, 0, STEPS[i]);
-    };
-  }, [wide, still, start]);
+  const [onView] = useState(() => STEPS.map((_, i) => (v: boolean) => setInView((s) => (s[i] === v ? s : s.map((x, j) => (j === i ? v : x))))));
 
-  // the hand
-  const box = useRef<HTMLDivElement>(null);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const [powerRefs] = useState(() => STEPS.map((_, i) => (el: HTMLButtonElement | null) => void (buttons.current[i] = el)));
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const handOpacity = useMotionValue(0);
-  const pressed = useMotionValue(0);
-  const handOn = wide && !still;
-  // the power button the hand is pressing, held down as it presses
-  const [handPress, setHandPress] = useState<number | null>(null);
-  // the one the hand goes to next: it skips any the visitor has already switched on
-  let target = relay;
-  if (!waiting) while (target < STEPS.length && power[target]) target++;
-  const nextInView = target < STEPS.length && inView[target];
+  // each switches on once its screen is in view, a moment after the one before it
+  const armed = useRef(STEPS.map(() => false));
+  const nextAt = useRef(0);
   useEffect(() => {
-    if (!handOn || !playing || waiting) return;
-    // all done, or the next one's screen not yet in view (on a tablet, the row below the fold): the hand steps away
-    // and comes back once it is
-    if (target >= STEPS.length || !nextInView) {
-      const fade = animate(handOpacity, 0, { duration: 0.4 });
-      return () => fade.stop();
-    }
-    const b = buttons.current[target];
-    const c = box.current;
-    if (!b || !c) return;
-    const br = b.getBoundingClientRect();
-    const cr = c.getBoundingClientRect();
-    // the fingertip on the middle of the button's cap (its right end, 12 px wide). Measured in the grid's own pixels:
-    // the section may still be scaled by its entrance (Reveal) as the hand sets off
-    const k = cr.width / c.offsetWidth || 1;
-    const tx = (br.right - cr.left) / k - 6;
-    const ty = (br.top - cr.top + br.height / 2) / k;
-    let stopped = false;
-    const moves: { stop: () => void }[] = [];
-    (async () => {
-      if (handOpacity.get() < 0.5) {
-        // it comes in from below and to the side of the button
-        x.set(tx + 30);
-        y.set(ty + 50);
-        moves.push(animate(handOpacity, 1, { duration: 0.3 }));
-      }
-      const ease = [0.45, 0, 0.25, 1] as const;
-      const mx = animate(x, tx, { duration: 0.7, ease });
-      const my = animate(y, ty, { duration: 0.7, ease });
-      moves.push(mx, my);
-      await Promise.all([mx, my]);
-      if (stopped) return;
-      // the press: the hand dips and the button's cap goes down with it
-      setHandPress(target);
-      const down = animate(pressed, 1, { duration: 0.12 });
-      moves.push(down);
-      await down;
-      if (stopped) {
-        setHandPress(null);
-        return;
-      }
-      start(target, 0, STEPS[target]);
-      setRelay(target);
-      setWaiting(true);
-      // then it lets go and steps away at once, so the eye stays on the screen that has come on. Not stopped with the
-      // rest: the switch-on above ends this effect, and the hand must still finish letting go
-      animate(pressed, 0, { duration: 0.18 }).then(() => setHandPress(null));
-      animate(handOpacity, 0, { duration: 0.35, delay: 0.15 });
-    })();
-    return () => {
-      stopped = true;
-      moves.forEach((m) => m.stop());
-    };
-  }, [handOn, playing, waiting, target, nextInView, start, x, y, handOpacity, pressed]);
-  const handY = useTransform(() => y.get() + pressed.get() * 2);
-  const handScale = useTransform(pressed, [0, 1], [1, 0.94]);
+    if (!playing) return;
+    inView.forEach((v, i) => {
+      if (!v || armed.current[i]) return;
+      armed.current[i] = true;
+      const now = performance.now();
+      const at = Math.max(now, nextAt.current);
+      nextAt.current = at + SWITCH_GAP;
+      // not cleared with the effect: the switch-on is already promised (the next in the row)
+      setTimeout(() => setPower((p) => (p[i] ? p : p.map((x, j) => (j === i ? true : x)))), at - now);
+    });
+  }, [playing, inView]);
 
   const demo = (i: number) => ({
-    playing: power[i] && !still,
-    still: still && power[i],
+    playing: power[i] && runs[i].play,
+    still: true,
     from: runs[i].from,
     count: runs[i].count,
     onShow: onShow[i],
-    onDone: onDone[i],
   });
-  const key = (i: number) => (k: number) => {
-    touched.current[i] = true;
-    start(i, k, 1);
+  // Tracking's Track key is pressed twice: the first shows the settings and waits, the second runs them (under reduced
+  // motion it shows the tracks at once)
+  const [trackWaiting, setTrackWaiting] = useState(false);
+  const key = (i: number, k: number) => () => {
+    if (i === 0) setTrackWaiting(k === TRACK_KEY && !still && !trackWaiting);
+    play(i, k, 1);
   };
   const lit = (i: number, k: number) => power[i] && shown[i] === k;
-  const powerProps = (i: number) => ({
-    power: power[i],
-    onPower: () => {
-      touched.current[i] = true;
-      togglePower(i);
-    },
-    powerRef: powerRefs[i],
-    pressed: handPress === i,
-    onView: onView[i],
-  });
+  const blink = (i: number, k: number) => i === 0 && k === TRACK_KEY && trackWaiting && power[0];
+  const screenProps = (i: number) => ({ power: power[i], onView: onView[i] });
   return (
-    <div ref={box} className="relative grid gap-x-6 gap-y-10 pt-2 md:grid-cols-2 lg:gap-x-8 xl:grid-cols-4 xl:gap-x-6">
+    <div className="relative grid gap-x-6 gap-y-10 pt-2 md:grid-cols-2 lg:gap-x-8 xl:grid-cols-4 xl:gap-x-6">
       <Instrument
         title={OVERVIEW[0].title}
         line={OVERVIEW[0].line}
         palette="ink-lcd"
         keysLabel="Tracking steps"
-        {...powerProps(0)}
-        screen={<TrackingDemo key={runs[0].press} {...demo(0)} />}
+        {...screenProps(0)}
+        screen={<TrackingDemo key={runs[0].press} {...demo(0)} waiting={trackWaiting} />}
         keys={TRACKING_STEPS.map((name, k) => (
-          <Key key={name} icon={[KeyIcon.crop, KeyIcon.calibrate, KeyIcon.link][k]} label={TRACKING_PAGES[k]} on={lit(0, k)} onClick={() => key(0)(k)}>
+          <Key
+            key={name}
+            icon={[KeyIcon.crop, KeyIcon.calibrate, KeyIcon.link][k]}
+            label={TRACKING_PAGES[k]}
+            on={lit(0, k) && !blink(0, k)}
+            blink={blink(0, k)}
+            onClick={key(0, k)}
+          >
             {name}
           </Key>
         ))}
@@ -855,10 +678,10 @@ function OverviewCardsView({ playing, still = false }: { playing: boolean; still
         line={OVERVIEW[1].line}
         palette="ink-lcd"
         keysLabel="Outline edits"
-        {...powerProps(1)}
+        {...screenProps(1)}
         screen={<OutlinesDemo key={runs[1].press} {...demo(1)} label={false} />}
         keys={OUTLINE_OPS.map((o, k) => (
-          <Key key={o.op} icon={KeyIcon[o.op]} on={lit(1, k)} onClick={() => key(1)(k)}>
+          <Key key={o.op} icon={KeyIcon[o.op]} on={lit(1, k)} onClick={key(1, k)}>
             {o.name}
           </Key>
         ))}
@@ -868,10 +691,10 @@ function OverviewCardsView({ playing, still = false }: { playing: boolean; still
         line={OVERVIEW[2].line}
         palette="ink-lcd"
         keysLabel="Analyses"
-        {...powerProps(2)}
+        {...screenProps(2)}
         screen={<AnalysisDemo key={runs[2].press} {...demo(2)} label={false} />}
         keys={(['SQD', 'MSD', 'Spatial Map'] as const).map((name, k) => (
-          <Key key={name} icon={[KeyIcon.sqd, KeyIcon.msd, KeyIcon.spatialMap][k]} on={lit(2, k)} onClick={() => key(2)(k)} label={CHART_NAMES[k]}>
+          <Key key={name} icon={[KeyIcon.sqd, KeyIcon.msd, KeyIcon.spatialMap][k]} on={lit(2, k)} onClick={key(2, k)} label={CHART_NAMES[k]}>
             {name}
           </Key>
         ))}
@@ -881,27 +704,14 @@ function OverviewCardsView({ playing, still = false }: { playing: boolean; still
         line={OVERVIEW[3].line}
         palette="ink-lcd"
         keysLabel="Simulated data"
-        {...powerProps(3)}
+        {...screenProps(3)}
         screen={<SimulatedDemo key={runs[3].press} {...demo(3)} />}
         keys={SIMULATED_STEPS.map((name, k) => (
-          <Key key={name} icon={[KeyIcon.recipe, KeyIcon.build, KeyIcon.truth][k]} on={lit(3, k)} onClick={() => key(3)(k)}>
+          <Key key={name} icon={[KeyIcon.recipe, KeyIcon.build, KeyIcon.truth][k]} on={lit(3, k)} onClick={key(3, k)}>
             {name}
           </Key>
         ))}
       />
-      {/* the hand, over the instruments (decorative: it only does what the power buttons do) */}
-      {handOn ? (
-        <m.div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 z-10 origin-top-left"
-          style={{ x, y: handY, opacity: handOpacity, scale: handScale }}
-        >
-          {/* shifted so its fingertip, not its corner, is the point that goes to the button */}
-          <div className="-translate-x-[1.8px] -translate-y-[2.8px]">
-            <Hand />
-          </div>
-        </m.div>
-      ) : null}
     </div>
   );
 }
