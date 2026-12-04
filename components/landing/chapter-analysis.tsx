@@ -4,17 +4,17 @@
 // the screen recordings on it (Recording), the stack of five analysis prints with its arrows (AnalysisStack), and
 // the three cards of "From start to finish" (OverviewCards), each with a live demo from pipeline.tsx.
 
-import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { useMotionValue, useSpring, type Transition } from 'motion/react';
+import { memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { animate, useInView, useMotionValue, useSpring, useTransform, type Transition } from 'motion/react';
 import * as m from 'motion/react-m';
 import { motionTokens } from '@/lib/motion-tokens';
 import { FlipButton } from '@/components/landing/polaroid-back';
 // a real recording of SMTracker 3's outline editing (macOS): the tool row, the image and the status line, cut from
 // one screen recording and stacked; its first frame. The video itself is public/media/cell-outlines.mp4.
 import outlinesPoster from '@/components/landing/assets/cell-outlines-poster.jpg';
-import { ANALYSES as CHART_NAMES, AnalysisDemo, OUTLINE_OPS, OutlinesDemo, ScreenLegend } from '@/components/landing/pipeline';
+import { ANALYSES as CHART_NAMES, AnalysisDemo, OUTLINE_OPS, OutlinesDemo } from '@/components/landing/pipeline';
 import { KeyIcon } from '@/components/landing/key-icons';
-import { HeroCells, type Field } from '@/components/landing/hero-cells';
+import { SIMULATED_STEPS, SimulatedDemo, TRACKING_PAGES, TRACKING_STEPS, TrackingDemo } from '@/components/landing/instrument-demos';
 import { ANALYSES, PrintBackPicture, PrintPicture, StackControls } from '@/components/landing/analysis-prints';
 
 /* ---------- the real recordings ---------- */
@@ -443,12 +443,12 @@ export function AnalysisStack({
   );
 }
 
-/* ---------- "From start to finish": three instruments ---------- */
+/* ---------- "From start to finish": four instruments ---------- */
 
 const OVERVIEW = [
   {
     title: 'Tracking',
-    line: 'Crop and calibrate your movies, then track them with TrackMate or u-track.',
+    line: 'Crop and calibrate your movies, then detect and link their spots with TrackMate or u-track.',
   },
   {
     title: 'Cell outlines',
@@ -458,26 +458,12 @@ const OVERVIEW = [
     title: 'Analyses',
     line: 'SQD, MSD, Spatial Map and more, from the same tracks.',
   },
+  {
+    title: 'Simulated data',
+    line: 'Declare a truth, build tracks or movies from it, and check that the analysis gets it back.',
+  },
 ];
 
-// The Tracking instrument's screen: the hero's microscope image (components/landing/hero-cells.tsx), without the
-// loupe, filling the screen. The sample tracks' three cells (lib/sample-tracks.ts), in the hero's units (a cell
-// ~8.6 wide): 70 × 44 units, the screen's 16:10, two camera pixels a unit.
-const TRACKING_FIELD: Field = {
-  cols: 70,
-  rows: 44,
-  sub: 2,
-  drift: 0.4,
-  // two cells below, one above to the right: the top-left corner stays clear for the screen's legend
-  cells: [
-    { cx: 19.3, cy: 31.4, len: 29.2, w: 8.6, ang: 0.2, phase: 0, pace: 1 },
-    { cx: 50.4, cy: 31.9, len: 27.1, w: 8.4, ang: -0.24, phase: 2.1, pace: 0.83 },
-    { cx: 48.2, cy: 13.6, len: 30.6, w: 8.6, ang: 0.06, phase: 4.2, pace: 1.17 },
-  ],
-};
-
-// the movie's speeds, from the Slower and Faster keys
-const SPEEDS = [0.5, 1, 2];
 
 /**
  * A key on an instrument, in the Braun manner: a small indicator light, a matte cap set into the case, and the key's
@@ -519,14 +505,15 @@ function Key({
       <span aria-hidden="true" className={`sm-cap ${main ? 'sm-cap-main' : ''} ${joined ? `sm-cap-joined sm-cap-${joined}` : ''}`}>
         {icon}
       </span>
-      <span className="sm-label max-w-full truncate">{children}</span>
+      <span className="sm-label max-w-full text-center leading-[1.2] text-balance break-words">{children}</span>
     </button>
   );
 }
 
 /**
  * An instrument: a body with its screen (the demo) and a row of keys under it, its name and line printed on the page
- * beneath.
+ * beneath. Its power button sits in the band of case above the screen, opposite the maker's mark; switched off, the
+ * screen is a dark, unlit LCD. `onView`: hears whether most of its screen is in view, each time that changes.
  */
 function Instrument({
   title,
@@ -535,6 +522,11 @@ function Instrument({
   screen,
   keys,
   keysLabel,
+  power,
+  onPower,
+  powerRef,
+  pressed = false,
+  onView,
 }: {
   title: string;
   line: string;
@@ -542,28 +534,62 @@ function Instrument({
   screen: ReactNode;
   keys: ReactNode;
   keysLabel: string;
+  power: boolean;
+  onPower: () => void;
+  powerRef?: (el: HTMLButtonElement | null) => void;
+  /** held down by the hand */
+  pressed?: boolean;
+  onView?: (inView: boolean) => void;
 }) {
+  const screenRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(screenRef, { amount: 0.6 });
+  useEffect(() => {
+    onView?.(inView);
+  }, [inView, onView]);
   return (
-    <figure className="m-0 flex flex-col">
+    // two rows of the grid, the case in one and its caption in the next, so a case made taller by a key's name in two
+    // lines (Spatial Map, four in a row) makes the others in its row as tall, and the captions stay in line
+    <figure className="row-span-2 m-0 grid grid-rows-subgrid gap-y-0">
       {/* upright, as devices stand (the page's loose prints and stamps are the ones tilted), which also keeps the
           small printed names crisp */}
-      <div className="sm-instrument @container relative rounded-[14px] p-[5%] pb-[4.5%]">
+      <div className="sm-instrument @container relative rounded-[14px] px-[3.5%] pt-[7%] pb-[3%]">
         {/* the maker's mark, printed small in the band of case above the screen, centered in it and lined up with the
-            screen's left edge, as Braun printed its name. The case's 5% padding is of its full width, but cqw is of
-            its content box (90% of it), so the padding is 100cqw/18. The screen's 4px bezel ring (.sm-screen)
-            covers the bottom of the band, so the band's visible middle is (100cqw/18 - 4px) / 2 */}
+            screen's left edge, as Braun printed its name. The case's padding is of its full width (7% on top, 3.5%
+            at the sides), but cqw is of its content box (93% of it), so the top band is 100cqw*7/93 and the side
+            100cqw*3.5/93. The screen's 4px bezel ring (.sm-screen) covers the bottom of the band, so the band's
+            visible middle is (100cqw*7/93 - 4px) / 2 */}
         <span
           aria-hidden="true"
-          className="sm-mark absolute top-[calc(100cqw/36-2px)] left-[calc(100cqw/18)] -translate-y-1/2"
+          className="sm-mark absolute top-[calc(100cqw*7/186-2px)] left-[calc(100cqw*7/186)] -translate-y-1/2"
         >
           SMTracker
         </span>
-        <div className={`${palette} sm-screen relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-(--ill-ground)`}>
+        {/* the power button, in the same band, lined up with the screen's right edge: a small light, then the button */}
+        <button
+          ref={powerRef}
+          type="button"
+          aria-pressed={power}
+          aria-label={`${title}: power`}
+          onClick={onPower}
+          data-on={power || undefined}
+          data-pressed={pressed || undefined}
+          className="sm-power absolute top-[calc(100cqw*7/186-2px)] right-[calc(100cqw*7/186)] flex -translate-y-1/2 items-center gap-[5px]"
+        >
+          <span aria-hidden="true" className="sm-light text-[13px]" />
+          <span aria-hidden="true" className="sm-power-cap">
+            {KeyIcon.power}
+          </span>
+        </button>
+        <div ref={screenRef} className={`${palette} sm-screen relative aspect-[16/10] w-full overflow-hidden rounded-[7px] bg-(--ill-ground)`}>
           {screen}
+          {/* switched off: the LCD unlit, a dark olive over whatever the screen holds; it fades away as the power
+              comes on */}
+          <span aria-hidden="true" data-on={power || undefined} className="sm-screen-off pointer-events-none absolute inset-0" />
           {/* the LCD's print grain, one fixed texture over the whole screen (.sm-screen-grain in app/global.css) */}
           <span aria-hidden="true" className="sm-screen-grain pointer-events-none absolute inset-0" />
         </div>
-        <div role="group" aria-label={keysLabel} className="mt-[4%] flex gap-[2%]">
+        {/* the keys, sized in em from this row's 13px: small beside the screen, so the screen is what the eye reads */}
+        <div role="group" aria-label={keysLabel} className="mt-[3%] flex gap-[2%] text-[13px]">
           {keys}
         </div>
       </div>
@@ -576,65 +602,263 @@ function Instrument({
 }
 
 /**
- * "From start to finish": three instruments, one per stage, each with a screen showing its live demo and real keys
- * that drive it (Tracking: play or pause, slower, faster; Cell outlines: the four edits; Analyses: the three
- * analyses). Each plays on its own; a key pressed plays that one, then the rest follow in turn. In a row from tablet width, one under another on phones.
+ * The hand: a white cartoon glove, after the classic pointing glove. A broad index finger, bowed like a real finger, points up and to
+ * the left and ends in a round tip; a short round thumb sticks out to the left beneath it; the curled fingers show as two bumps along
+ * the top; the cuff shows below the wrist; a soft gray shade runs along the lower edges. Drawn on a 300-unit grid
+ * (scaled to 30), with the fingertip at (14, 26) of it; 26 px tall, which puts the fingertip 1.8 px across and 2.8 px
+ * down from the drawing's corner.
+ */
+function Hand() {
+  const ink = '#2f2e2b';
+  const shade = '#d6d5cf';
+  // an id safe inside url(#…): React's ids carry colons
+  const id = `hand${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const cuff = 'M165 255 C210 252 250 240 272 222 C290 230 300 262 292 285 C270 305 220 318 186 318 C170 300 165 275 165 255 Z';
+  const glove =
+    'M40 8 C78 12 106 36 122 64 C124 50 160 46 178 68 C196 56 246 62 256 92 C276 130 282 190 268 232 C240 252 200 262 172 262 C120 254 72 238 48 222 C26 208 28 168 54 166 C70 165 84 166 96 162 C74 120 50 80 18 58 C0 36 12 -2 40 8 Z';
+  return (
+    <svg viewBox="-1 -1 32 34" aria-hidden="true" className="block h-[26px] w-auto overflow-visible drop-shadow-[0_1px_2px_rgb(0_0_0/0.22)]">
+      <defs>
+        <clipPath id={`${id}-cuff`}>
+          <path d={cuff} transform="scale(0.1)" />
+        </clipPath>
+        <clipPath id={`${id}-glove`}>
+          <path d={glove} transform="scale(0.1)" />
+        </clipPath>
+      </defs>
+      {/* each part: its white, then the gray shade laid along its lower edges (a wide stroke on the edge itself, cut
+          to the inside, so it meets the outline with no white gap), then the outline over both */}
+      <g clipPath={`url(#${id}-cuff)`}>
+        <g transform="scale(0.1)" strokeLinecap="round">
+          <path d={cuff} fill="#ffffff" />
+          <path d="M292 285 C270 305 220 318 186 318" fill="none" stroke={shade} strokeWidth="40" />
+        </g>
+      </g>
+      <path d={cuff} transform="scale(0.1)" fill="none" stroke={ink} strokeWidth="16" strokeLinejoin="round" />
+      {/* the glove: along the finger's top edge, over the two curled fingers, down the back, along the wrist, round
+          the thumb, and up the finger's lower edge to its round tip */}
+      <g clipPath={`url(#${id}-glove)`}>
+        <g transform="scale(0.1)" strokeLinecap="round">
+          <path d={glove} fill="#ffffff" />
+          <path d="M96 162 C74 120 50 80 18 58 M172 262 C120 254 72 238 48 222 C30 212 26 196 30 184" fill="none" stroke={shade} strokeWidth="40" />
+        </g>
+      </g>
+      <g transform="scale(0.1)" fill="none" stroke={ink} strokeLinejoin="round" strokeLinecap="round">
+        <path d={glove} strokeWidth="16" />
+        {/* the crease where the finger meets the fist, and the curled fingers' knuckles */}
+        <path d="M122 64 C132 74 138 86 138 98" strokeWidth="11" />
+        <path d="M192 96 c4 4 6 9 5 14 M234 100 c4 4 5 8 4 12" strokeWidth="9" />
+      </g>
+    </svg>
+  );
+}
+
+/** true from tablet width up, where the instruments stand side by side and the hand can go from one to the next */
+function useSideBySide() {
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => {
+    const q = window.matchMedia('(min-width: 768px)');
+    const on = () => setWide(q.matches);
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+
+/** how many steps each instrument has: Tracking's pages, the outline edits, the analyses, the simulated data's steps */
+const STEPS = [TRACKING_STEPS.length, OUTLINE_OPS.length, 3, SIMULATED_STEPS.length];
+type Run = { from: number; count: number; press: number };
+
+/**
+ * "From start to finish": four instruments, one per stage, each with a screen showing its demo and real keys that
+ * drive it (Tracking: crop, calibrate, track; Cell outlines: the four edits; Analyses: the three analyses; Simulated
+ * data: recipe, build, compare). They start switched off. Once the section is in view, a hand switches them on one
+ * at a time: each plays its steps once and rests on its last, then the hand moves to the next, so each stage reads as
+ * one a person starts. The visitor can take over at any time: a power button switches an instrument on (it plays its
+ * steps once) or off, a key plays that one step, and the hand skips an instrument already on. The hand goes to an
+ * instrument only once its screen is in view (on a tablet, two by two, the row below waits until it is scrolled to),
+ * and waits when the section is scrolled away. On phones, one under another, there is no hand: each switches on as
+ * its screen comes into view. Under reduced motion all four start on, showing their finished steps. Two by two from
+ * tablet width, four in a row on wide screens.
  */
 function OverviewCardsView({ playing, still = false }: { playing: boolean; still?: boolean }) {
-  const [paused, setPaused] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  // Stop: pause, and clear the tracks, so Play starts them afresh
-  const [rewind, setRewind] = useState(0);
-  // a key pressed: that one plays first, then the rest follow in turn (each press starts the cycle again from it)
-  const [edit, setEdit] = useState({ from: 0, press: 0 });
-  const [editShown, setEditShown] = useState(0);
-  const [analysis, setAnalysis] = useState({ from: 0, press: 0 });
-  const [analysisShown, setAnalysisShown] = useState(0);
-  const onEdit = useCallback((i: number) => setEditShown(i), []);
-  const onAnalysis = useCallback((i: number) => setAnalysisShown(i), []);
-  const s = SPEEDS.indexOf(speed);
+  const wide = useSideBySide();
+  const [power, setPower] = useState<boolean[]>(() => STEPS.map(() => still));
+  const [runs, setRuns] = useState<Run[]>(() => STEPS.map(() => ({ from: 0, count: Infinity, press: 0 })));
+  const [shown, setShown] = useState<number[]>(() => STEPS.map(() => 0));
+  // the hand: the instrument it is on (4: done), and whether it has switched that one on and waits for it to finish
+  const [relay, setRelay] = useState(still ? STEPS.length : 0);
+  const [waiting, setWaiting] = useState(false);
+
+  // switch one on: it plays `count` steps from `from`, then rests
+  const start = useCallback((i: number, from: number, count: number) => {
+    setPower((p) => p.map((v, j) => (j === i ? true : v)));
+    setRuns((r) => r.map((v, j) => (j === i ? { from, count, press: v.press + 1 } : v)));
+  }, []);
+  const togglePower = useCallback(
+    (i: number) => {
+      if (power[i]) {
+        setPower((p) => p.map((v, j) => (j === i ? false : v)));
+        // switched off while the hand waited on it: the hand moves on
+        if (i === relay && waiting) {
+          setWaiting(false);
+          setRelay(i + 1);
+        }
+      } else start(i, 0, STEPS[i]);
+    },
+    [power, relay, waiting, start],
+  );
+  const done = useCallback(
+    (i: number) => {
+      if (i === relay && waiting) {
+        setWaiting(false);
+        setRelay(i + 1);
+      }
+    },
+    [relay, waiting],
+  );
+  // stable callbacks for the memoized screens, one set per instrument
+  const [onShow] = useState(() => STEPS.map((_, i) => (k: number) => setShown((s) => (s[i] === k ? s : s.map((v, j) => (j === i ? k : v))))));
+  const doneRef = useRef(done);
+  useEffect(() => {
+    doneRef.current = done;
+  }, [done]);
+  const [onDone] = useState(() => STEPS.map((_, i) => () => doneRef.current(i)));
+  // which screens are in view: on phones each switches itself on as its screen comes into view (unless the visitor
+  // got there first); side by side, the hand goes to one only once its screen is in view
+  const [inView, setInView] = useState<boolean[]>(() => STEPS.map(() => false));
+  const touched = useRef(STEPS.map(() => false));
+  const viewRef = useRef((i: number, v: boolean) => void [i, v]);
+  const [onView] = useState(() => STEPS.map((_, i) => (v: boolean) => viewRef.current(i, v)));
+  useEffect(() => {
+    viewRef.current = (i: number, v: boolean) => {
+      setInView((s) => (s[i] === v ? s : s.map((x, j) => (j === i ? v : x))));
+      if (!v || wide || still || touched.current[i]) return;
+      touched.current[i] = true;
+      start(i, 0, STEPS[i]);
+    };
+  }, [wide, still, start]);
+
+  // the hand
+  const box = useRef<HTMLDivElement>(null);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const [powerRefs] = useState(() => STEPS.map((_, i) => (el: HTMLButtonElement | null) => void (buttons.current[i] = el)));
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const handOpacity = useMotionValue(0);
+  const pressed = useMotionValue(0);
+  const handOn = wide && !still;
+  // the power button the hand is pressing, held down as it presses
+  const [handPress, setHandPress] = useState<number | null>(null);
+  // the one the hand goes to next: it skips any the visitor has already switched on
+  let target = relay;
+  if (!waiting) while (target < STEPS.length && power[target]) target++;
+  const nextInView = target < STEPS.length && inView[target];
+  useEffect(() => {
+    if (!handOn || !playing || waiting) return;
+    // all done, or the next one's screen not yet in view (on a tablet, the row below the fold): the hand steps away
+    // and comes back once it is
+    if (target >= STEPS.length || !nextInView) {
+      const fade = animate(handOpacity, 0, { duration: 0.4 });
+      return () => fade.stop();
+    }
+    const b = buttons.current[target];
+    const c = box.current;
+    if (!b || !c) return;
+    const br = b.getBoundingClientRect();
+    const cr = c.getBoundingClientRect();
+    // the fingertip on the middle of the button's cap (its right end, 12 px wide). Measured in the grid's own pixels:
+    // the section may still be scaled by its entrance (Reveal) as the hand sets off
+    const k = cr.width / c.offsetWidth || 1;
+    const tx = (br.right - cr.left) / k - 6;
+    const ty = (br.top - cr.top + br.height / 2) / k;
+    let stopped = false;
+    const moves: { stop: () => void }[] = [];
+    (async () => {
+      if (handOpacity.get() < 0.5) {
+        // it comes in from below and to the side of the button
+        x.set(tx + 30);
+        y.set(ty + 50);
+        moves.push(animate(handOpacity, 1, { duration: 0.3 }));
+      }
+      const ease = [0.45, 0, 0.25, 1] as const;
+      const mx = animate(x, tx, { duration: 0.7, ease });
+      const my = animate(y, ty, { duration: 0.7, ease });
+      moves.push(mx, my);
+      await Promise.all([mx, my]);
+      if (stopped) return;
+      // the press: the hand dips and the button's cap goes down with it
+      setHandPress(target);
+      const down = animate(pressed, 1, { duration: 0.12 });
+      moves.push(down);
+      await down;
+      if (stopped) {
+        setHandPress(null);
+        return;
+      }
+      start(target, 0, STEPS[target]);
+      setRelay(target);
+      setWaiting(true);
+      // then it lets go and steps away at once, so the eye stays on the screen that has come on. Not stopped with the
+      // rest: the switch-on above ends this effect, and the hand must still finish letting go
+      animate(pressed, 0, { duration: 0.18 }).then(() => setHandPress(null));
+      animate(handOpacity, 0, { duration: 0.35, delay: 0.15 });
+    })();
+    return () => {
+      stopped = true;
+      moves.forEach((m) => m.stop());
+    };
+  }, [handOn, playing, waiting, target, nextInView, start, x, y, handOpacity, pressed]);
+  const handY = useTransform(() => y.get() + pressed.get() * 2);
+  const handScale = useTransform(pressed, [0, 1], [1, 0.94]);
+
+  const demo = (i: number) => ({
+    playing: power[i] && !still,
+    still: still && power[i],
+    from: runs[i].from,
+    count: runs[i].count,
+    onShow: onShow[i],
+    onDone: onDone[i],
+  });
+  const key = (i: number) => (k: number) => {
+    touched.current[i] = true;
+    start(i, k, 1);
+  };
+  const lit = (i: number, k: number) => power[i] && shown[i] === k;
+  const powerProps = (i: number) => ({
+    power: power[i],
+    onPower: () => {
+      touched.current[i] = true;
+      togglePower(i);
+    },
+    powerRef: powerRefs[i],
+    pressed: handPress === i,
+    onView: onView[i],
+  });
   return (
-    <div className="grid gap-x-6 gap-y-10 pt-2 md:grid-cols-3 lg:gap-x-8">
+    <div ref={box} className="relative grid gap-x-6 gap-y-10 pt-2 md:grid-cols-2 lg:gap-x-8 xl:grid-cols-4 xl:gap-x-6">
       <Instrument
         title={OVERVIEW[0].title}
         line={OVERVIEW[0].line}
         palette="ink-lcd"
-        keysLabel="Movie playback"
-        screen={
-          <>
-            <HeroCells paused={!playing || paused} speed={speed} rewind={rewind} field={TRACKING_FIELD} loupe={false} fade={false} lcd />
-            {/* the movie's state and speed, read on the screen as the analyses read their results */}
-            <ScreenLegend first={paused ? 'Paused' : `Playing · ${speed}×`} second="3 cells · 6 tracks" />
-          </>
-        }
-        keys={
-          <>
-            {/* the transport keys, joined in one strip as on a cassette player */}
-            <div className="flex min-w-0 flex-[4]">
-              <Key joined="start" icon={KeyIcon.stop} onClick={() => { setPaused(true); setRewind((n) => n + 1); }} label="Stop">
-                Stop
-              </Key>
-              <Key joined="mid" icon={KeyIcon.slower} onClick={() => setSpeed(SPEEDS[Math.max(0, s - 1)])} disabled={s === 0} label={`Slower (now ${speed}×)`}>
-                Slower
-              </Key>
-              <Key joined="mid" main icon={paused ? KeyIcon.play : KeyIcon.pause} on={!paused} onClick={() => setPaused((p) => !p)} label={paused ? 'Play' : 'Pause'}>
-                {paused ? 'Play' : 'Pause'}
-              </Key>
-              <Key joined="end" icon={KeyIcon.faster} onClick={() => setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, s + 1)])} disabled={s === SPEEDS.length - 1} label={`Faster (now ${speed}×)`}>
-                Faster
-              </Key>
-            </div>
-          </>
-        }
+        keysLabel="Tracking steps"
+        {...powerProps(0)}
+        screen={<TrackingDemo key={runs[0].press} {...demo(0)} />}
+        keys={TRACKING_STEPS.map((name, k) => (
+          <Key key={name} icon={[KeyIcon.crop, KeyIcon.calibrate, KeyIcon.link][k]} label={TRACKING_PAGES[k]} on={lit(0, k)} onClick={() => key(0)(k)}>
+            {name}
+          </Key>
+        ))}
       />
       <Instrument
         title={OVERVIEW[1].title}
         line={OVERVIEW[1].line}
         palette="ink-lcd"
         keysLabel="Outline edits"
-        screen={<OutlinesDemo key={edit.press} playing={playing} still={still} from={edit.from} onShow={onEdit} label={false} />}
-        keys={OUTLINE_OPS.map((o, i) => (
-          <Key key={o.op} icon={KeyIcon[o.op]} on={editShown === i} onClick={() => setEdit((e) => ({ from: i, press: e.press + 1 }))}>
+        {...powerProps(1)}
+        screen={<OutlinesDemo key={runs[1].press} {...demo(1)} label={false} />}
+        keys={OUTLINE_OPS.map((o, k) => (
+          <Key key={o.op} icon={KeyIcon[o.op]} on={lit(1, k)} onClick={() => key(1)(k)}>
             {o.name}
           </Key>
         ))}
@@ -644,13 +868,40 @@ function OverviewCardsView({ playing, still = false }: { playing: boolean; still
         line={OVERVIEW[2].line}
         palette="ink-lcd"
         keysLabel="Analyses"
-        screen={<AnalysisDemo key={analysis.press} playing={playing} still={still} from={analysis.from} onShow={onAnalysis} label={false} />}
-        keys={(['SQD', 'MSD', 'Spatial Map'] as const).map((name, i) => (
-          <Key key={name} icon={[KeyIcon.sqd, KeyIcon.msd, KeyIcon.spatialMap][i]} on={analysisShown === i} onClick={() => setAnalysis((a) => ({ from: i, press: a.press + 1 }))} label={CHART_NAMES[i]}>
+        {...powerProps(2)}
+        screen={<AnalysisDemo key={runs[2].press} {...demo(2)} label={false} />}
+        keys={(['SQD', 'MSD', 'Spatial Map'] as const).map((name, k) => (
+          <Key key={name} icon={[KeyIcon.sqd, KeyIcon.msd, KeyIcon.spatialMap][k]} on={lit(2, k)} onClick={() => key(2)(k)} label={CHART_NAMES[k]}>
             {name}
           </Key>
         ))}
       />
+      <Instrument
+        title={OVERVIEW[3].title}
+        line={OVERVIEW[3].line}
+        palette="ink-lcd"
+        keysLabel="Simulated data"
+        {...powerProps(3)}
+        screen={<SimulatedDemo key={runs[3].press} {...demo(3)} />}
+        keys={SIMULATED_STEPS.map((name, k) => (
+          <Key key={name} icon={[KeyIcon.recipe, KeyIcon.build, KeyIcon.truth][k]} on={lit(3, k)} onClick={() => key(3)(k)}>
+            {name}
+          </Key>
+        ))}
+      />
+      {/* the hand, over the instruments (decorative: it only does what the power buttons do) */}
+      {handOn ? (
+        <m.div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 z-10 origin-top-left"
+          style={{ x, y: handY, opacity: handOpacity, scale: handScale }}
+        >
+          {/* shifted so its fingertip, not its corner, is the point that goes to the button */}
+          <div className="-translate-x-[1.8px] -translate-y-[2.8px]">
+            <Hand />
+          </div>
+        </m.div>
+      ) : null}
     </div>
   );
 }

@@ -47,7 +47,7 @@ function Colophon() {
     // go. (Downloading needs no last call here: the masthead's button stays on screen all the way down, and the band
     // lists both downloads.)
     <footer className="bg-[#171717] text-neutral-400">
-      <div className="mx-auto max-w-[1200px] px-6 pt-12 pb-8 md:pt-14">
+      <div className="mx-auto max-w-(--landing-max) px-6 pt-12 pb-8 md:pt-14">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <Link

@@ -141,7 +141,7 @@ function Section({
 }) {
   return (
     <section id={id} className="scroll-mt-[65px]">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-6 py-14 md:py-[72px] lg:grid-cols-12 lg:gap-x-16 lg:py-[88px]">
+      <div className="mx-auto grid max-w-(--landing-max) items-center gap-10 px-6 py-14 md:py-[72px] lg:grid-cols-12 lg:gap-x-16 lg:py-[88px]">
         <div className={`lg:col-span-5 ${flip ? 'lg:order-2' : ''}`}>{words}</div>
         <div ref={pictureRef} className={`@container mx-auto w-full max-w-[600px] lg:col-span-7 lg:max-w-none ${flip ? 'lg:order-1' : ''}`}>
           <Reveal kind="picture">{picture}</Reveal>
@@ -203,7 +203,7 @@ export function Landing() {
       {/* the masthead, fixed over the whole page, so the docs, the source and the download are always one click
           away. The landing page is always light (components/providers.tsx), so it has no theme switch. */}
       <nav aria-label="Main" className="fixed inset-x-0 top-0 z-40 h-[65px] border-b border-fd-border bg-fd-background">
-        <div className="mx-auto flex max-w-[1200px] items-center gap-x-3 px-6 py-3.5 md:gap-x-8">
+        <div className="mx-auto flex max-w-(--landing-max) items-center gap-x-3 px-6 py-3.5 md:gap-x-8">
           {/* under 360 px wide only the mark, so the bar keeps one row with the download button */}
           <Link href="/" aria-label="SMTracker home" className="shrink-0 max-[359px]:[&>span>span:last-child]:hidden">
             <Logo />
@@ -272,7 +272,7 @@ export function Landing() {
           </Reveal>
         </div>
 
-        <div className="relative mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center px-6 py-16 max-sm:items-start max-sm:pb-2 max-sm:pt-[calc(32px_+_min(83.6vw,_100svh_-_470px))] lg:grid-cols-12">
+        <div className="relative mx-auto grid w-full max-w-(--landing-max) flex-1 grid-cols-1 items-center px-6 py-16 max-sm:items-start max-sm:pb-2 max-sm:pt-[calc(32px_+_min(83.6vw,_100svh_-_470px))] lg:grid-cols-12">
           <Reveal className="flex flex-col gap-7 max-sm:[@media(max-height:800px)]:gap-4 lg:col-span-7">
             <h1 className="font-display text-[52px] leading-[0.94] whitespace-nowrap min-[400px]:text-[60px] sm:text-[104px] md:text-[80px] lg:text-[min(128px,9.5vw)]">
               SMTracker 3
@@ -309,7 +309,7 @@ export function Landing() {
           animate={{ opacity: atTop ? 1 : 0, y: atTop ? 0 : 6 }}
           transition={reduce ? { duration: 0 } : { duration: 0.3, ease: motionTokens.easing.premium }}
           inert={!atTop}
-          className="relative mx-auto w-full max-w-[1200px] px-6 pb-8 max-sm:flex max-sm:justify-center max-sm:pb-3 max-sm:[@media(max-height:599px)]:hidden"
+          className="relative mx-auto w-full max-w-(--landing-max) px-6 pb-8 max-sm:flex max-sm:justify-center max-sm:pb-3 max-sm:[@media(max-height:599px)]:hidden"
         >
           <a
             href="#trackers"
@@ -389,12 +389,12 @@ export function Landing() {
 
       {/* ---------- From start to finish: the three cards, under their words ---------- */}
       <section id="pipeline" className="scroll-mt-[65px]">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 py-14 md:py-[72px] lg:gap-12 lg:py-[88px]">
+        <div className="mx-auto flex max-w-(--landing-max) flex-col gap-10 px-6 py-14 md:py-[72px] lg:gap-12 lg:py-[88px]">
           <Reveal className="flex flex-col gap-3">
             <h2 className={h2Class}>From start to finish</h2>
             <p className={`mt-1 ${bodyClass} md:max-w-[60ch]`}>
               SMTracker has your back for the whole pipeline! From tracking your movies with TrackMate or u-track, to
-              correcting the cell outlines, to analyzing the result.
+              correcting the cell outlines, to analyzing the result, and data with a known truth to test it on.
             </p>
           </Reveal>
           <div ref={overviewRef}>

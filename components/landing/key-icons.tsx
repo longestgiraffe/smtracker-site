@@ -50,6 +50,13 @@ export const KeyIcon = {
       <path d="M2.6 4.2 L7.8 8 L2.6 11.8 Z M8 4.2 L13.2 8 L8 11.8 Z" fill="currentColor" stroke="none" />
     </Glyph>
   ),
+  // the instruments' power button: the power symbol
+  power: (
+    <Glyph>
+      <path d="M8 2.6 V7.6" />
+      <path d="M5 4.4 A5 5 0 1 0 11 4.4" />
+    </Glyph>
+  ),
   // outline edits
   draw: (
     <Glyph>
@@ -101,6 +108,50 @@ export const KeyIcon = {
       {/* the averaged cell, its jumps densest along the middle */}
       <rect x="1.6" y="4.4" width="12.8" height="7.2" rx="3.6" />
       <path d="M4.6 8 H11.4" strokeWidth="2.2" />
+    </Glyph>
+  ),
+  // the tracking stage's pages
+  crop: (
+    <Glyph>
+      {/* two crop corners, as on an image editor */}
+      <path d="M4.5 2 V11.5 H14" />
+      <path d="M2 4.5 H11.5 V14" />
+    </Glyph>
+  ),
+  calibrate: (
+    <Glyph>
+      {/* a scale bar with its ticks, as a calibration sets the scale */}
+      <path d="M2 10.5 H14" />
+      <path d="M2 7 V10.5 M5 8.6 V10.5 M8 7 V10.5 M11 8.6 V10.5 M14 7 V10.5" />
+    </Glyph>
+  ),
+  link: (
+    <Glyph>
+      {/* a spot's places, joined */}
+      <path d="M2.8 11.8 L6.4 6.6 L10 9.6 L13.2 4.2" />
+      <circle cx="2.8" cy="11.8" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="13.2" cy="4.2" r="1.2" fill="currentColor" stroke="none" />
+    </Glyph>
+  ),
+  // the simulated data
+  recipe: (
+    <Glyph>
+      {/* a recipe card: its rows */}
+      <rect x="2.5" y="2" width="11" height="12" rx="1" />
+      <path d="M5 5.5 H11 M5 8 H11 M5 10.5 H8.5" />
+    </Glyph>
+  ),
+  build: (
+    <Glyph>
+      {/* a folder, as a build writes one */}
+      <path d="M2 4.5 V12.5 H14 V6 H8 L6.6 4.5 Z" />
+    </Glyph>
+  ),
+  truth: (
+    <Glyph>
+      {/* the truth's outline, the fit's bar filled inside it */}
+      <rect x="2" y="4" width="12" height="3.4" rx="0.6" />
+      <rect x="2" y="9.6" width="11.2" height="2.6" rx="0.6" fill="currentColor" stroke="none" />
     </Glyph>
   ),
 };

@@ -15,9 +15,10 @@ import type { PhaseShape } from '@/components/landing/phase-image';
 /**
  * A 0..1 clock that runs round every `seconds` while playing, and otherwise rests at `rest`: 1, the finished frame
  * (a still picture, under reduced motion), or 0, the first frame (a demo waiting to start, so it starts from where it
- * already stands, never jumping back from its end).
+ * already stands, never jumping back from its end). `rounds`: how many times it goes round before it stops at 1, the
+ * finished frame (Infinity: for as long as it plays).
  */
-function useLoop(seconds: number, playing: boolean, offset = 0, rest = 1) {
+function useLoop(seconds: number, playing: boolean, offset = 0, rest = 1, rounds = Infinity) {
   // starts where it will play from, so a demo never flashes its finished frame first
   const t = useMotionValue(playing ? offset : rest);
   useEffect(() => {
@@ -29,14 +30,15 @@ function useLoop(seconds: number, playing: boolean, offset = 0, rest = 1) {
     const first = animate(t, 1, { duration: seconds * (1 - offset), ease: 'linear' });
     let loop: ReturnType<typeof animate> | undefined;
     first.then(() => {
+      if (rounds <= 1) return;
       t.set(0);
-      loop = animate(t, [0, 1], { duration: seconds, ease: 'linear', repeat: Infinity });
+      loop = animate(t, [0, 1], { duration: seconds, ease: 'linear', repeat: rounds - 2 });
     });
     return () => {
       first.stop();
       loop?.stop();
     };
-  }, [playing, seconds, offset, rest, t]);
+  }, [playing, seconds, offset, rest, rounds, t]);
   return t;
 }
 
@@ -362,18 +364,29 @@ function OutlinesDemoView({
   playing,
   still = true,
   from = 0,
+  count = Infinity,
   onShow,
+  onDone,
   label = true,
 }: {
   playing: boolean;
+  /** how many edits to play, from `from`, before it rests on the last one finished (Infinity: for as long as it plays) */
+  count?: number;
+  /** hears when the `count` edits have played */
+  onDone?: () => void;
   /** not playing for good (reduced motion): it rests on its finished edit; otherwise it waits on its first frame */
   still?: boolean;
   from?: number;
   onShow?: (i: number) => void;
   label?: boolean;
 }) {
-  const t = useLoop(3.4, playing, 0, still ? 1 : 0);
+  const t = useLoop(3.4, playing, 0, still ? 1 : 0, count);
   const [i, setI] = useState(from);
+  useEffect(() => {
+    if (!playing || !Number.isFinite(count) || !onDone) return;
+    const id = setTimeout(onDone, 3.4 * count * 1000);
+    return () => clearTimeout(id);
+  }, [playing, count, onDone]);
   useEffect(() => {
     if (!playing) return;
     let prev = t.get();
@@ -683,10 +696,17 @@ function AnalysisDemoView({
   playing,
   still = true,
   from = 0,
+  count = Infinity,
   onShow,
+  onDone,
   label = true,
 }: {
   playing: boolean;
+  /** how many analyses to play, from `from`, before it rests on the last one finished (Infinity: for as long as it
+   *  plays) */
+  count?: number;
+  /** hears when the `count` analyses have played */
+  onDone?: () => void;
   /** not playing for good (reduced motion): it shows the finished figure; otherwise the screen waits empty, and the
    *  figure builds up from nothing once it plays */
   still?: boolean;
@@ -695,11 +715,14 @@ function AnalysisDemoView({
   label?: boolean;
 }) {
   const [n, setN] = useState(0);
+  // the next analysis comes when this one's time is up, until `count` have played; then it says it is done
   useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => setN((k) => k + 1), RUN * 1000);
-    return () => clearInterval(id);
-  }, [playing]);
+    const last = n >= count - 1;
+    if (last && !onDone) return;
+    const id = setTimeout(() => (last ? onDone?.() : setN((k) => k + 1)), RUN * 1000);
+    return () => clearTimeout(id);
+  }, [playing, n, count, onDone]);
   const k = (from + (playing ? n : 0)) % CHARTS.length;
   useEffect(() => onShow?.(k), [k, onShow]);
   const Chart = CHARTS[k];
