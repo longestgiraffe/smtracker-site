@@ -88,7 +88,7 @@ function Colophon() {
         </div>
         <p className="mt-12 border-t border-white/10 pt-6 text-[13px] leading-5 text-neutral-400">
           Developed by AG Graumann at Synmikro, the Center for Synthetic Microbiology, University of Marburg · Version
-          3.0.1 · Free and open source under the GNU GPL 3.0
+          3.0.2 · Free and open source under the GNU GPL 3.0
         </p>
       </div>
     </footer>

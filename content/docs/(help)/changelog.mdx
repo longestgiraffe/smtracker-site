@@ -3,6 +3,32 @@ title: Changelog
 description: What changed in each version of SMTracker.
 ---
 
+## SMTracker 3.0.2
+
+*Released in December 2026.* [Download](https://github.com/longestgiraffe/smtracker/releases/tag/v3.0.2)
+
+Answers to the open questions about 3.0.1 that came up while this manual was written. Results of 3.0.1 stay the same, except where an item says otherwise.
+
+- **Fixed: the hidden Markov model failed with four states** ("list index out of range"). It now offers 2 states, 3 states and Best, which stops at three; more than three states were never tested. A saved setting of four states returns to two, and the dialog says so ([HMM](/docs/analysis/hmm)).
+- **Replace keeps earlier tracking results safe.** Before a replacing run, with TrackMate or u-track, the condition's earlier results move into `backups/` in the condition folder. A movie the run did not track, because it was stopped or failed, gets its earlier results back. Before, a stopped run left old and new tracks side by side, and the analysis read both ([Track](/docs/tracking/track)).
+- **TIFF movies are found.** A TIFF with two or more frames counts as a movie, loose in a folder or in `raw/`, as `.nd2` and `.stk` files do. A TIFF records no frame interval or NA, so type them on Calibration & save.
+- **Cell outlines:**
+  - A classical run draws what its preview shows: it uses the Cell width you set and the same size and border filters. Outlines differ slightly from 3.0.1's.
+  - Segmenting over a field clears its "corrected by hand" mark. With Replace, a field where no cells are found has its old outline moved to `backups/`.
+  - A phase model also reads the fluorescence image when there is one, so the fill and alignment checks run.
+  - The outlines batch uses the GPU as Options says, also in a window where no folder was opened.
+  - *Train here* scores the new model against its base model on the held-out fields and saves the scores with the model. The trainer can use only the fields corrected in the editor, empties the old training set before it builds a new one, and accepts a single condition folder ([Train a model](/docs/cell-outlines/train-a-model)).
+- **Tracking:**
+  - Emptying a number on Detect & link returns it to its measured, derived or standard value. Clicking into a measured threshold no longer fixes it for every movie.
+  - Calibration & save counts the ranges as saved once they are written, even if a projection fails afterwards.
+  - Both batches name the movies that sit loose beside the condition folders.
+- **Analysis:**
+  - Shared clusters are numbered from the slowest by their fitted D, as a condition clustered alone is. The numbering can differ from 3.0.1's ([Clustering](/docs/analysis/clustering)).
+  - The MSD overview's exported figure shows the same error bars as the overview.
+  - The QC card that shows each movie's share of localizations with a neighbor is called **Neighbor share**.
+  - Help texts that disagreed with the program now say what it does, for example that a chunk needs at least three movies and that a population under 5 % is flagged, not dropped.
+- **Simulated data:** a Stop button for a running build; problems shown before Build for cells that don't fit the field, regions that never overlap, and two populations with the same name; Undo after *Use this*; shares kept in proportion when you add or remove a population; movie builds write the full switching truth; and *Molecules per cell* is labeled the median, which it always was ([Simulated data](/docs/simulated-data)).
+
 ## SMTracker 3.0.1
 
 *Released in December 2026.* [Download](https://github.com/longestgiraffe/smtracker/releases/tag/v3.0.1)
