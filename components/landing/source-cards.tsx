@@ -53,20 +53,21 @@ export const CARD_LAYOUT = [
 export const CARD_W = 20.5; // % of the figure's width
 export const CARD_H = 30; // % of its height (the cards are about 3 : 4)
 // On a phone, four to a row leaves each stamp a fifth of the screen, so phones lay them three, two, three, a little
-// bigger, in a taller box (20 : 23) no wider than 360 px, so a narrow window keeps them phone-sized. Same order,
-// same tilts and floats; only where each sits changes.
+// bigger, in a taller box (20 : 22) no wider than 360 px, so a narrow window keeps them phone-sized. The rows sit
+// close, so the last row's names clear a phone's address bar with the section's title at the top of the screen. Same
+// order, same tilts and floats; only where each sits changes.
 export const CARD_LAYOUT_PHONE = [
-  { left: 5, top: 3 },
-  { left: 37, top: 1 },
-  { left: 69, top: 4 },
-  { left: 21, top: 35 },
-  { left: 53, top: 37 },
-  { left: 5, top: 67 },
-  { left: 37, top: 69 },
-  { left: 69, top: 66 },
+  { left: 5, top: 2 },
+  { left: 37, top: 0 },
+  { left: 69, top: 3 },
+  { left: 21, top: 33 },
+  { left: 53, top: 35 },
+  { left: 5, top: 65 },
+  { left: 37, top: 67 },
+  { left: 69, top: 64 },
 ];
 export const CARD_W_PHONE = 26;
-export const CARD_H_PHONE = 29.8; // the same 3 : 4 card in the 20 : 23 box
+export const CARD_H_PHONE = 31.5; // the same 3 : 4 card in the 20 : 22 box
 
 /* ---------- the pictures ---------- */
 
