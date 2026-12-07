@@ -98,20 +98,19 @@ export const KeyIcon = {
   ),
   hmm: (
     <Glyph>
-      {/* three states as large as their share, and the switches between them */}
-      <circle cx="3.6" cy="11.6" r="1.4" />
-      <circle cx="8" cy="4.2" r="2" />
-      <circle cx="11.8" cy="10.8" r="2.7" />
-      <path d="M4.5 10.3 L6.8 6 M9.1 6 L10.4 8.5 M5.1 11.5 H9" />
+      {/* two states, and the switches between them */}
+      <circle cx="3.8" cy="8" r="2.4" />
+      <circle cx="12.2" cy="8" r="2.4" />
+      <path d="M6.8 6.6 H9.4 M9.2 9.4 H6.6" />
+      <path d="M8.4 5.6 L9.4 6.6 L8.4 7.6 M7.6 8.4 L6.6 9.4 L7.6 10.4" />
     </Glyph>
   ),
   spotError: (
     <Glyph>
-      {/* spots, each with the circle of its own error */}
-      <circle cx="5.4" cy="9.6" r="3.6" />
-      <circle cx="11.4" cy="6" r="2.2" />
-      <circle cx="5.4" cy="9.6" r="0.6" fill="currentColor" />
-      <circle cx="11.4" cy="6" r="0.6" fill="currentColor" />
+      {/* a spot's pixels with the Gaussian fitted over them */}
+      <path d="M2 13.5 H14" />
+      <path d="M2.6 13.2 C5.6 13.2 6.2 3.4 8 3.4 C9.8 3.4 10.4 13.2 13.4 13.2" />
+      <path d="M8 13.5 V15" />
     </Glyph>
   ),
   spatialMap: (
