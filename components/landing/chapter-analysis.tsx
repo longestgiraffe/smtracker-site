@@ -456,7 +456,7 @@ const OVERVIEW = [
   },
   {
     title: 'Analyses',
-    line: 'SQD, MSD, Spatial Map and more, from the same tracks.',
+    line: 'Jump distances, switching between states, each spot’s own error and maps of the cell, from the same tracks.',
   },
   {
     title: 'Simulated data',
@@ -582,7 +582,7 @@ function Instrument({
 }
 
 /** how many steps each instrument has: Tracking's pages, the outline edits, the analyses, the simulated data's steps */
-const STEPS = [TRACKING_STEPS.length, OUTLINE_OPS.length, 3, SIMULATED_STEPS.length];
+const STEPS = [TRACKING_STEPS.length, OUTLINE_OPS.length, CHART_NAMES.length, SIMULATED_STEPS.length];
 /** what a screen shows: `count` steps from `from`, played, or (`play` false) drawn at once on their finished frame.
  *  `press` counts the presses, so each one starts its screen again */
 type Run = { from: number; count: number; play: boolean; press: number };
@@ -593,7 +593,7 @@ const TRACK_KEY = TRACKING_STEPS.length - 1;
 
 /**
  * "From start to finish": four instruments, one per stage, each with a screen and real keys that drive it (Tracking:
- * crop, calibrate, track; Cell outlines: the four edits; Analyses: the three analyses; Simulated data: recipe, build,
+ * crop, calibrate, track; Cell outlines: the four edits; Analyses: the four analyses; Simulated data: recipe, build,
  * compare). The section's message is that SMTracker does many things, which a glance takes in, so nothing makes the
  * visitor wait for it: each instrument switches on as its screen comes into view (several at once come on one after
  * another, a moment apart) and shows its last step finished, with no build-up: the tracks linked, the cell bent, the
@@ -693,8 +693,8 @@ function OverviewCardsView({ playing, still = false }: { playing: boolean; still
         keysLabel="Analyses"
         {...screenProps(2)}
         screen={<AnalysisDemo key={runs[2].press} {...demo(2)} label={false} />}
-        keys={(['SQD', 'MSD', 'Spatial Map'] as const).map((name, k) => (
-          <Key key={name} icon={[KeyIcon.sqd, KeyIcon.msd, KeyIcon.spatialMap][k]} on={lit(2, k)} onClick={key(2, k)} label={CHART_NAMES[k]}>
+        keys={(['SQD', 'HMM', 'Spot error', 'Spatial Map'] as const).map((name, k) => (
+          <Key key={name} icon={[KeyIcon.sqd, KeyIcon.hmm, KeyIcon.spotError, KeyIcon.spatialMap][k]} on={lit(2, k)} onClick={key(2, k)} label={CHART_NAMES[k]}>
             {name}
           </Key>
         ))}

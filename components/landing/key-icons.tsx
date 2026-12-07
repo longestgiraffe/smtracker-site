@@ -96,6 +96,24 @@ export const KeyIcon = {
       <path d="M2.5 13.5 L12.5 10.8" />
     </Glyph>
   ),
+  hmm: (
+    <Glyph>
+      {/* three states as large as their share, and the switches between them */}
+      <circle cx="3.6" cy="11.6" r="1.4" />
+      <circle cx="8" cy="4.2" r="2" />
+      <circle cx="11.8" cy="10.8" r="2.7" />
+      <path d="M4.5 10.3 L6.8 6 M9.1 6 L10.4 8.5 M5.1 11.5 H9" />
+    </Glyph>
+  ),
+  spotError: (
+    <Glyph>
+      {/* spots, each with the circle of its own error */}
+      <circle cx="5.4" cy="9.6" r="3.6" />
+      <circle cx="11.4" cy="6" r="2.2" />
+      <circle cx="5.4" cy="9.6" r="0.6" fill="currentColor" />
+      <circle cx="11.4" cy="6" r="0.6" fill="currentColor" />
+    </Glyph>
+  ),
   spatialMap: (
     <Glyph>
       {/* the averaged cell, its jumps densest along the middle */}
