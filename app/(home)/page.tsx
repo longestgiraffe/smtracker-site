@@ -26,7 +26,6 @@ const FOOTER_COLUMNS: { title: string; links: { text: string; href: string; exte
     title: 'Project',
     links: [
       { text: 'Source on GitHub', href: links.source, external: true },
-      { text: 'Cite SMTracker', href: links.cite, external: true },
       { text: 'AG Graumann lab', href: links.lab, external: true },
     ],
   },
@@ -88,7 +87,7 @@ function Colophon() {
         </div>
         <p className="mt-12 border-t border-white/10 pt-6 text-[13px] leading-5 text-neutral-400">
           Developed by AG Graumann at Synmikro, the Center for Synthetic Microbiology, University of Marburg · Version
-          3.0.2 · Free and open source under the GNU GPL 3.0
+          3.0.2 · Free and open source under the GNU GPL 3.0 or later
         </p>
       </div>
     </footer>

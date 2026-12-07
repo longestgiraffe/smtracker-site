@@ -8,7 +8,7 @@
 //     molecule found, then joined into tracks.
 //   Simulated data: what you do with it, on the app's example "A two-state binder". Recipe declares the truth,
 //     Build writes the set with its truth beside it, Compare sets what was declared beside what the analysis reads
-//     back. The fit's numbers are illustrative: they are not from a real run.
+//     back. The fit's numbers are a real run's (below).
 
 import { memo, useEffect, useState, type ComponentType } from 'react';
 import { animate, useMotionValue, useTransform } from 'motion/react';
@@ -590,11 +590,16 @@ function Build() {
 }
 
 // Compare: what was declared (an outline) and what the analysis reads back (filled), for each population's share and
-// the free population's D. The fit's numbers are illustrative, not from a real run.
+// the free population's D. A real run (7 Dec 2026, SMTracker 3.0.2): the example built as tracks with the generator's
+// defaults, then fitted as the SQD section's Run does by default (two populations, step weighting, one D shared by the
+// condition's replicates, lag 1); the shares are the three replicates' mean (32.5, 34.2 and 31.2 % bound; the truth
+// counted 32.0 % of the steps bound). The free D reads 0.56 for a declared 1.0, as a free molecule's apparent D does in
+// a cell about 1 µm wide at 20 ms frames: the shares are the readout, the D is apparent. (Until 7 Dec the numbers here
+// were made up: 29.4, 70.6 and 0.98.)
 const COMPARE = [
-  { name: 'bound', truth: 30, fit: 29.4, of: 100, text: (v: number) => `${v.toFixed(1)} %` },
-  { name: 'free', truth: 70, fit: 70.6, of: 100, text: (v: number) => `${v.toFixed(1)} %` },
-  { name: 'free D', truth: 1, fit: 0.98, of: 1.8, text: (v: number) => `${v.toFixed(2)} µm²/s` },
+  { name: 'bound', truth: 30, fit: 32.6, of: 100, text: (v: number) => `${v.toFixed(1)} %` },
+  { name: 'free', truth: 70, fit: 67.4, of: 100, text: (v: number) => `${v.toFixed(1)} %` },
+  { name: 'free D', truth: 1, fit: 0.56, of: 1.8, text: (v: number) => `${v.toFixed(2)} µm²/s` },
 ];
 const BAR_X = 52;
 const BAR_W = 128;

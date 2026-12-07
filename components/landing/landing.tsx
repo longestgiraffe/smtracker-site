@@ -462,7 +462,7 @@ export function Landing() {
             {/* as the app has it: Segment (a trained model or the classical segmenter, in batch overnight),
                 Edit outlines, and Train a model on the corrected outlines */}
             SMTracker finds the cells for you, from phase contrast or fluorescence. Not quite right? Worry not! Draw,
-            bend, split and merge them, and train the model on your corrections, so the next run gets them right.
+            bend, split and merge them, and train the model on your corrections, so the next run needs fewer of them.
           </Words>
         }
         picture={
