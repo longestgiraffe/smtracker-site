@@ -617,16 +617,21 @@ function OutlinesDemoView({
   );
 }
 
-/* ---------- analyses: three of SMTracker's own figures, in miniature, building up ---------- */
+/* ---------- analyses: four of SMTracker's own figures, in miniature, building up ---------- */
 
 // The analyses' screens show miniatures of the figures SMTracker itself makes (the "Built-in analysis" prints,
 // components/landing/analysis-prints.tsx), drawn in the screen's ink and built up as an analysis runs: data arriving,
-// then the fit, then the numbers. The numbers are the prints' own, from the same simulated data set:
+// then the fit, then the numbers. The SQD's and the Spatial Map's are the prints' own, from the same simulated data
+// set; the HMM's and the per-spot error's are the paper's simulated sets (SynG, SynR):
 //   SQD, Condition 1: three populations, D 0.0566, 0.146 and 0.525 µm²/s at 10.0, 19.5 and 70.5 %, 20 ms frames;
-//   MSD: D 0.437 µm²/s (Condition 1) and 0.349 µm²/s (Condition 2), lags of 20 ms, the first four fitted;
+//   HMM, SynG with SHX: two states, slow 45.8 % and fast 54.2 %, D 0.022 and 0.591 µm²/s, binding 1.67 and leaving
+//     2.00 per second;
+//   Localization error per spot: the bound share, high minus low, truth +20.8 pp, error not modelled +10.4, per spot
+//     +23.1;
 //   Spatial map, Condition 1, all jumps: 90,041 steps, densest along the cell's middle, thinning toward its edge.
+// (Until 7 Dec 2026 the second screen was the MSD print's two ensemble curves; MSD stays in the stack of prints.)
 
-export const ANALYSES = ['Jump distances (SQD)', 'MSD', 'Spatial Map'] as const;
+export const ANALYSES = ['Jump distances (SQD)', 'Hidden Markov model', 'Localization error per spot', 'Spatial Map'] as const;
 
 const W = 200;
 const H = 125;
@@ -752,69 +757,266 @@ function Sqd() {
   );
 }
 
-// MSD: each condition's ensemble curve over ten lags of 20 ms (the print's), the first four fitted by a line
-const MSD_DATA = [
-  { d: 0.437, ys: [0.03, 0.065, 0.1, 0.128, 0.155, 0.178, 0.2, 0.222, 0.242, 0.262], bright: true },
-  { d: 0.349, ys: [0.025, 0.052, 0.078, 0.102, 0.122, 0.142, 0.16, 0.178, 0.196, 0.213], bright: false },
+// HMM: two states, as SMTracker's hidden Markov model fits them to the paper's simulated SynG with SHX (pooled over
+// its replicates, the paper's Figure 4): slow 45.8 % and fast 54.2 % of the steps (D 0.022 and 0.591 µm²/s), each
+// drawn with its area in proportion to its share; binding (fast to slow) 1.67 per second and leaving (slow to fast)
+// 2.00 per second, as arrows as wide as their rates; and under them one track's states, step by step at 20 ms. The
+// track is drawn for the picture.
+type StateName = 'slow' | 'fast';
+const HMM_STATES: Record<StateName, { x: number; r: number; share: number; level: number }> = {
+  slow: { x: 52, r: r2(14 * Math.sqrt(45.8 / 54.2)), share: 45.8, level: 101 },
+  fast: { x: 150, r: 14, share: 54.2, level: 92 },
+};
+const HMM_Y = 62;
+const HMM_SWITCHES = [
+  // binding: fast to slow, on the upper lane, pointing left
+  { name: 'binding', rate: 1.67, y: 58, from: 'fast' as StateName, to: 'slow' as StateName, label: 51 },
+  // leaving: slow to fast, on the lower lane, pointing right
+  { name: 'leaving', rate: 2.0, y: 66, from: 'slow' as StateName, to: 'fast' as StateName, label: 78 },
 ];
-const MSD_X = (s: number) => 16 + (s / 0.2) * 174;
-const MSD_Y = (v: number) => 108 - (v / 0.35) * 82;
+/** an arrow between the two states, in its lane, with its head; as wide as its rate */
+const HMM_ARROWS = HMM_SWITCHES.map((s) => {
+  const a = HMM_STATES[s.from];
+  const b = HMM_STATES[s.to];
+  const dir = Math.sign(b.x - a.x);
+  // where the lane meets each circle
+  const edge = (st: { x: number; r: number }, side: number) => r2(st.x + side * Math.sqrt(st.r ** 2 - (s.y - HMM_Y) ** 2));
+  const x1 = r2(edge(a, dir) + dir * 2);
+  const x2 = r2(edge(b, -dir) - dir * 2);
+  const head = 3.2;
+  return {
+    ...s,
+    d: `M${x1} ${s.y} L${r2(x2 - dir * head * 0.8)} ${s.y}`,
+    head: `${x2},${s.y} ${r2(x2 - dir * head)},${r2(s.y - head * 0.6)} ${r2(x2 - dir * head)},${r2(s.y + head * 0.6)}`,
+    width: r2(0.5 + s.rate * 0.7),
+  };
+});
+// one track's states, in steps of 20 ms: fast, bound for 200 ms, fast again
+const HMM_TRACE: [StateName, number][] = [
+  ['fast', 8],
+  ['slow', 10],
+  ['fast', 6],
+];
+const TRACE_X0 = 44;
+const TRACE_STEPS = HMM_TRACE.reduce((a, [, n]) => a + n, 0);
+const TRACE_X = (step: number) => r2(TRACE_X0 + (step / TRACE_STEPS) * (192 - TRACE_X0));
+const TRACE_PATH = (() => {
+  let step = 0;
+  let d = '';
+  for (const [state, n] of HMM_TRACE) {
+    const y = HMM_STATES[state].level;
+    d += `${d ? 'L' : 'M'}${TRACE_X(step)} ${y} L${TRACE_X(step + n)} ${y} `;
+    step += n;
+  }
+  return d.trim();
+})();
 
-function Msd() {
+function Hmm() {
   const sec = useSec(PACE);
   return (
     <>
-      <path d="M16 22 V108 H192" fill="none" stroke={INK} strokeWidth="0.8" />
-      {MSD_DATA.map((c, ci) => {
-        const color = c.bright ? BRIGHT : INK;
-        // the fit: through the first four lags, solid there, dashed beyond (as the app draws it)
-        const at = (s: number) => r2(MSD_Y(4 * c.d * s + (c.ys[0] - 4 * c.d * 0.02)));
+      {/* the two states, as large as their share, named inside */}
+      {(Object.keys(HMM_STATES) as StateName[]).map((name, i) => {
+        const s = HMM_STATES[name];
         return (
-          <g key={c.d}>
-            {c.ys.map((v, i) => (
-              <m.circle
-                key={i}
-                cx={r2(MSD_X((i + 1) * 0.02))}
-                cy={r2(MSD_Y(v))}
-                r="1.9"
-                fill={i < 4 ? color : 'var(--ill-ground)'}
-                stroke={color}
-                strokeWidth="0.9"
-                initial={{ opacity: 0, scale: 0.4 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: sec(0.2 + i * 0.09 + ci * 0.05), duration: sec(0.25) }}
-              />
-            ))}
-            <m.line
-              x1={r2(MSD_X(0))}
-              y1={at(0)}
-              x2={r2(MSD_X(0.08))}
-              y2={at(0.08)}
-              stroke={color}
-              strokeWidth="1.4"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ delay: sec(1.3 + ci * 0.15), duration: sec(0.5) }}
-            />
-            <m.line
-              x1={r2(MSD_X(0.08))}
-              y1={at(0.08)}
-              x2={r2(MSD_X(0.2))}
-              y2={at(0.2)}
-              stroke={color}
-              strokeWidth="1.1"
-              strokeDasharray="3 2.4"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: sec(1.8 + ci * 0.15), duration: sec(0.4) }}
-            />
-          </g>
+          <m.g
+            key={name}
+            initial={{ opacity: 0, scale: 0.4 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: sec(0.2 + i * 0.15), duration: sec(0.4) }}
+          >
+            <circle cx={s.x} cy={HMM_Y} r={s.r} fill={name === 'slow' ? BRIGHT : 'var(--ill-fill)'} stroke={BRIGHT} strokeWidth="0.9" />
+            <text x={s.x} y={HMM_Y + 2.4} fill={name === 'slow' ? 'var(--ill-ground)' : INK} textAnchor="middle" fontSize="6.4" style={MONO}>
+              {name}
+            </text>
+          </m.g>
         );
       })}
-      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: sec(2.3), duration: sec(0.4) }} style={MONO} fontSize="6.4">
-        <text x="22" y="16" fill={BRIGHT}>D = 0.437 µm²/s</text>
-        <text x="22" y="25" fill={INK}>D = 0.349 µm²/s</text>
-        <text x="192" y="118" fill={INK} textAnchor="end">lag time, 0–0.2 s</text>
+      {/* the switches between them, as wide as their rates */}
+      {HMM_ARROWS.map((a, i) => (
+        <g key={a.name}>
+          <m.path
+            d={a.d}
+            fill="none"
+            stroke={INK}
+            strokeWidth={a.width}
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ delay: sec(0.75 + i * 0.25), duration: sec(0.5) }}
+          />
+          <m.polygon
+            points={a.head}
+            fill={INK}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: sec(1.2 + i * 0.25), duration: sec(0.2) }}
+          />
+        </g>
+      ))}
+      {/* one track's states over time */}
+      {(Object.keys(HMM_STATES) as StateName[]).map((name) => (
+        <g key={name}>
+          <line x1={TRACE_X0} y1={HMM_STATES[name].level} x2="192" y2={HMM_STATES[name].level} stroke={INK} strokeWidth="0.3" strokeDasharray="1 2" />
+          <text x={TRACE_X0 - 4} y={HMM_STATES[name].level + 1.9} fill={INK} fontSize="6.4" textAnchor="end" style={MONO}>
+            {name}
+          </text>
+        </g>
+      ))}
+      <m.path
+        d={TRACE_PATH}
+        fill="none"
+        stroke={BRIGHT}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ delay: sec(1.5), duration: sec(0.8), ease: 'linear' }}
+      />
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: sec(2.4), duration: sec(0.4) }} style={MONO} fontSize="6.4">
+        {HMM_ARROWS.map((a) => (
+          <text key={a.name} x="101" y={a.label} fill={INK} textAnchor="middle">
+            {a.name} {a.rate.toFixed(2)}/s
+          </text>
+        ))}
+        <text x="12" y="16" fill={BRIGHT}>2 states</text>
+        <text x="12" y="25" fill={INK}>D 0.022 · 0.591 µm²/s</text>
+        <text x="192" y="118" fill={INK} textAnchor="end">one track, 20 ms steps</text>
+      </m.g>
+    </>
+  );
+}
+
+// Localization error per spot: every spot's position comes from a Gaussian fit to its pixels, and a bright spot is
+// placed more precisely than a dim one. The two spots are drawn for the picture (pixels of 106 nm, the PSF's sigma
+// 0.93 pixel); their errors, 12 and 41 nm, are the first and last deciles of u-track's precision after calibration
+// (the paper's Supplementary Table S6B, true RMS 11.6 and 41.3 nm). The bars are what the per-spot error does to a
+// comparison, the paper's Supplementary Table S7, SynR (a simulated regulator): the bound share at a high minus a low
+// level of its co-activator, over three replicates. The truth is +20.8 percentage points; fitted with the error not
+// modelled, +10.4; with each spot's own error, +23.1.
+const PX = 7; // screen units per camera pixel
+const PSF = 0.93; // the PSF's sigma, in pixels
+const SPOT_BASE = 68;
+const GAUSS_SPOTS = [
+  { x: 50, offset: 0.3, height: 30, noise: 0.04, nm: 12, seed: 3 },
+  { x: 140, offset: -0.2, height: 13, noise: 0.22, nm: 41, seed: 41 },
+].map((s) => {
+  const g = (px: number) => Math.exp(-((px - s.offset) ** 2) / (2 * PSF * PSF));
+  const bars = Array.from({ length: 9 }, (_, i) => {
+    const px = i - 4;
+    const v = Math.max(0, g(px) + jitter(s.seed + i) * 2 * s.noise);
+    const h = r2(v * s.height);
+    return { x: r2(s.x + (px - 0.5) * PX + 0.4), w: PX - 0.8, y: r2(SPOT_BASE - h), h };
+  });
+  const curve = Array.from({ length: 81 }, (_, i) => {
+    const px = -4.5 + (i * 9) / 80;
+    return `${i ? 'L' : 'M'}${r2(s.x + px * PX)} ${r2(SPOT_BASE - g(px) * s.height)}`;
+  }).join(' ');
+  // the fitted centre, and its error (nm to pixels to screen)
+  const cx = r2(s.x + s.offset * PX);
+  const err = r2((s.nm / 106) * PX);
+  return { ...s, bars, curve, cx, err };
+});
+const BAR_X = 82;
+const PP = (pp: number) => r2(pp * 4.5);
+const TRUTH_PP = 20.8;
+const TRUTH_X = r2(BAR_X + PP(TRUTH_PP));
+const SPOT_FITS = [
+  { name: 'not modelled', pp: 10.4, bright: false, y: 84 },
+  { name: 'per spot', pp: 23.1, bright: true, y: 96 },
+];
+
+function SpotError() {
+  const sec = useSec(PACE);
+  return (
+    <>
+      {/* two spots' pixels, then the Gaussian fitted to each, then its centre with its error */}
+      {GAUSS_SPOTS.map((s, k) => (
+        <g key={s.seed}>
+          {s.bars.map((b, i) => (
+            <rect
+              key={i}
+              className="sm-rise"
+              x={b.x}
+              y={b.y}
+              width={b.w}
+              height={b.h}
+              fill="var(--ill-fill)"
+              stroke={INK}
+              strokeWidth="0.5"
+              style={{ '--at': `${r2(0.15 + k * 0.25 + i * 0.03)}s` } as CSSProperties}
+            />
+          ))}
+          <line x1={s.x - 4.5 * PX} y1={SPOT_BASE} x2={s.x + 4.5 * PX} y2={SPOT_BASE} stroke={INK} strokeWidth="0.8" />
+          <m.path
+            d={s.curve}
+            fill="none"
+            stroke={BRIGHT}
+            strokeWidth="1.4"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ delay: sec(0.8 + k * 0.2), duration: sec(0.6) }}
+          />
+          <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: sec(1.4 + k * 0.2), duration: sec(0.3) }}>
+            <line x1={s.cx} y1={SPOT_BASE - s.height - 3} x2={s.cx} y2={SPOT_BASE + 2} stroke={INK} strokeWidth="0.5" strokeDasharray="1.2 1.2" />
+            <line x1={r2(s.cx - s.err)} y1={SPOT_BASE + 2.5} x2={r2(s.cx + s.err)} y2={SPOT_BASE + 2.5} stroke={BRIGHT} strokeWidth="2.2" />
+          </m.g>
+        </g>
+      ))}
+      {/* the comparison: each fit's bar from the axis, and the truth dashed across both */}
+      <line x1={BAR_X} y1="82" x2={BAR_X} y2="105" stroke={INK} strokeWidth="0.8" />
+      {SPOT_FITS.map((f, i) => (
+        <m.rect
+          key={f.name}
+          x={BAR_X}
+          y={f.y}
+          width={PP(f.pp)}
+          height="7"
+          fill={f.bright ? BRIGHT : 'var(--ill-fill)'}
+          stroke={f.bright ? BRIGHT : INK}
+          strokeWidth="0.6"
+          style={{ originX: 0 }}
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: sec(1.7 + i * 0.3), duration: sec(0.6) }}
+        />
+      ))}
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: sec(1.6), duration: sec(0.3) }}>
+        {SPOT_FITS.map((f) => (
+          <line
+            key={f.name}
+            x1={TRUTH_X}
+            y1={f.y - 1.5}
+            x2={TRUTH_X}
+            y2={f.y + 8.5}
+            stroke={f.bright && f.pp > TRUTH_PP ? 'var(--ill-ground)' : INK}
+            strokeWidth="0.8"
+            strokeDasharray="2 1.6"
+          />
+        ))}
+      </m.g>
+      <m.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: sec(2.4), duration: sec(0.4) }} style={MONO} fontSize="6.4">
+        {GAUSS_SPOTS.map((s) => (
+          <text key={s.seed} x={s.cx} y={SPOT_BASE + 11} fill={INK} textAnchor="middle">
+            ±{s.nm} nm
+          </text>
+        ))}
+        {SPOT_FITS.map((f) => (
+          <text key={f.name} x={BAR_X - 3} y={f.y + 6.3} fill={INK} textAnchor="end">
+            {f.name}
+          </text>
+        ))}
+        <text x={r2(BAR_X + PP(SPOT_FITS[0].pp) + 3)} y={SPOT_FITS[0].y + 6.3} fill={INK}>
+          +{SPOT_FITS[0].pp.toFixed(1)}
+        </text>
+        <text x={BAR_X + 3} y={SPOT_FITS[1].y + 6.3} fill="var(--ill-ground)">
+          +{SPOT_FITS[1].pp.toFixed(1)}
+        </text>
+        <text x={TRUTH_X} y="81" fill={INK} textAnchor="middle">
+          truth
+        </text>
+        <text x="192" y="118" fill={INK} textAnchor="end">bound share, high minus low (pp)</text>
+        <text x="12" y="16" fill={BRIGHT}>Per-spot error</text>
+        <text x="12" y="25" fill={INK}>a Gaussian fit to each spot</text>
       </m.g>
     </>
   );
@@ -886,13 +1088,13 @@ function SpatialMap() {
   );
 }
 
-const CHARTS = [Sqd, Msd, SpatialMap];
+const CHARTS = [Sqd, Hmm, SpotError, SpatialMap];
 /** how long each analysis runs before the next, at the original pace (played at PACE): its numbers are up by 2.8, and
  *  stay a moment to be read */
 const RUN = 4;
 
 /**
- * The three analyses on the instrument's screen, each building up as it runs, then the next. `from`: the one to start
+ * The four analyses on the instrument's screen, each building up as it runs, then the next. `from`: the one to start
  * with (the one pressed on the instrument's keys; remount to start again from another). `onShow` hears which is on
  * screen. `label`: its name in the corner (off when keys beside the screen already name it).
  */

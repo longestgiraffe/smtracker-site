@@ -96,6 +96,23 @@ export const KeyIcon = {
       <path d="M2.5 13.5 L12.5 10.8" />
     </Glyph>
   ),
+  hmm: (
+    <Glyph>
+      {/* two states, and the switches between them */}
+      <circle cx="3.8" cy="8" r="2.4" />
+      <circle cx="12.2" cy="8" r="2.4" />
+      <path d="M6.8 6.6 H9.4 M9.2 9.4 H6.6" />
+      <path d="M8.4 5.6 L9.4 6.6 L8.4 7.6 M7.6 8.4 L6.6 9.4 L7.6 10.4" />
+    </Glyph>
+  ),
+  spotError: (
+    <Glyph>
+      {/* a spot's pixels with the Gaussian fitted over them */}
+      <path d="M2 13.5 H14" />
+      <path d="M2.6 13.2 C5.6 13.2 6.2 3.4 8 3.4 C9.8 3.4 10.4 13.2 13.4 13.2" />
+      <path d="M8 13.5 V15" />
+    </Glyph>
+  ),
   spatialMap: (
     <Glyph>
       {/* the averaged cell, its jumps densest along the middle */}
