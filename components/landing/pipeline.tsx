@@ -622,10 +622,10 @@ function OutlinesDemoView({
 // The analyses' screens show miniatures of the figures SMTracker itself makes (the "Built-in analysis" prints,
 // components/landing/analysis-prints.tsx), drawn in the screen's ink and built up as an analysis runs: data arriving,
 // then the fit, then the numbers. The SQD's and the Spatial Map's are the prints' own, from the same simulated data
-// set; the HMM's and the per-spot error's are the paper's simulated sets (SynG, SynR):
+// set; the HMM's are illustrative, and the per-spot error's from simulated sets:
 //   SQD, Condition 1: three populations, D 0.0566, 0.146 and 0.525 µm²/s at 10.0, 19.5 and 70.5 %, 20 ms frames;
-//   HMM, SynG with SHX: two states, slow 45.8 % and fast 54.2 %, D 0.022 and 0.591 µm²/s, binding 1.67 and leaving
-//     2.00 per second;
+//   HMM: two states, slow 45.8 % and fast 54.2 %, D 0.022 and 0.591 µm²/s, binding 1.67 and leaving 2.00 per
+//     second (illustrative);
 //   Localization error per spot: the bound share, high minus low, truth +20.8 pp, error not modelled +10.4, per spot
 //     +23.1;
 //   Spatial map, Condition 1, all jumps: 90,041 steps, densest along the cell's middle, thinning toward its edge.
@@ -757,11 +757,10 @@ function Sqd() {
   );
 }
 
-// HMM: two states, as SMTracker's hidden Markov model fits them to the paper's simulated SynG with SHX (pooled over
-// its replicates, the paper's Figure 4): slow 45.8 % and fast 54.2 % of the steps (D 0.022 and 0.591 µm²/s), each
-// drawn with its area in proportion to its share; binding (fast to slow) 1.67 per second and leaving (slow to fast)
-// 2.00 per second, as arrows as wide as their rates; and under them one track's states, step by step at 20 ms. The
-// track is drawn for the picture.
+// HMM: two states, illustrative, of the size SMTracker's hidden Markov model reads on a simulated two-state set:
+// slow 45.8 % and fast 54.2 % of the steps (D 0.022 and 0.591 µm²/s), each drawn with its area in proportion to its
+// share; binding (fast to slow) 1.67 per second and leaving (slow to fast) 2.00 per second, as arrows as wide as their
+// rates; and under them one track's states, step by step at 20 ms, drawn for the picture.
 type StateName = 'slow' | 'fast';
 const HMM_STATES: Record<StateName, { x: number; r: number; share: number; level: number }> = {
   slow: { x: 52, r: r2(14 * Math.sqrt(45.8 / 54.2)), share: 45.8, level: 101 },

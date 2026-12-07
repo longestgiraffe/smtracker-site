@@ -15,7 +15,7 @@ export const links = {
   /** the same release holds the Mac installer (Apple silicon) */
   downloadMac: 'https://github.com/longestgiraffe/smtracker/releases/latest',
   cite: '#',
-  lab: 'https://www.uni-marburg.de/en/fb15/researchgroups/ag-graumann', // the AG Graumann page at Synmikro
+  lab: 'https://www.uni-marburg.de/en/fb15/researchgroups/ag-graumann', // the Graumann lab's page at SYNMIKRO
 };
 
 const getContentUrl = createGetUrl(docsContentRoute);

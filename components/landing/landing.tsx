@@ -352,7 +352,7 @@ export function Landing() {
               </Link>
             }
           >
-            SMTracker 3 is tracker-agnostic! It supports a wide range of trackers. Using something else? Describe your
+            SMTracker 3 is tracker-agnostic: it supports a wide range of trackers. Using something else? Describe your
             table in a small JSON file, and you’re good to go.
           </Words>
         }
@@ -395,7 +395,7 @@ export function Landing() {
           <Reveal className="flex flex-col gap-3">
             <h2 className={h2Class}>From start to finish</h2>
             <p className={`mt-1 ${bodyClass} md:max-w-[60ch]`}>
-              SMTracker has your back for the whole pipeline! From tracking your movies with TrackMate or u-track, to
+              SMTracker has your back for the whole pipeline, from tracking your movies with TrackMate or u-track, to
               correcting the cell outlines, to analyzing the result, and data with a known truth to test it on.
             </p>
           </Reveal>
@@ -461,7 +461,7 @@ export function Landing() {
           <Words title="Outlines you can correct">
             {/* as the app has it: Segment (a trained model or the classical segmenter, in batch overnight),
                 Edit outlines, and Train a model on the corrected outlines */}
-            SMTracker finds the cells for you, from phase contrast or fluorescence. Not quite right? Worry not! Draw,
+            SMTracker finds the cells for you, from phase contrast or fluorescence. Not quite right? Draw,
             bend, split and merge them, and train the model on your corrections, so the next run needs fewer of them.
           </Words>
         }
