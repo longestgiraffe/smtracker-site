@@ -1,19 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { cn } from '@/lib/cn';
 
 /** 1 December to 6 January, by the visitor's own clock. */
-function inSeason(now: Date) {
+function inSeason() {
+  const now = new Date();
   const month = now.getMonth();
   return month === 11 || (month === 0 && now.getDate() <= 6);
 }
 
 /** A Santa hat on the logo tile's top-left corner, from 1 December to 6 January. The site is static, so the date is
- * read in the browser after it loads: nothing to take down in January, and the page as built carries no hat. */
+ * read in the browser (as stamp.tsx reads its own): nothing to take down in January, and the page as built carries no
+ * hat. */
 export function SeasonalHat({ className }: { className?: string }) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => setShown(inSeason(new Date())), []);
+  const shown = useSyncExternalStore(() => () => {}, inSeason, () => false);
   if (!shown) return null;
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn('pointer-events-none absolute -rotate-[24deg]', className)}>
