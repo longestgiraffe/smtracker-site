@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { SeasonalHat } from '@/components/seasonal-hat';
 
 /** The mark: a rod-shaped cell, a molecule's jumps inside it, and the molecule, the only filled shape. */
 export function LogoMark({
@@ -41,11 +42,14 @@ export function Logo({ className, size = 'md' }: { className?: string; size?: 's
     <span className={cn('inline-flex items-center gap-2.5 text-fd-foreground', className)}>
       <span
         className={cn(
-          'flex items-center justify-center bg-[#171717] dark:ring-1 dark:ring-white/15',
+          'relative flex items-center justify-center bg-[#171717] dark:ring-1 dark:ring-white/15',
           size === 'sm' ? 'size-7 rounded-[7px]' : 'size-[30px] rounded-lg',
         )}
       >
         <LogoMark tone="onDark" className={size === 'sm' ? 'size-5' : 'size-[22px]'} />
+        <SeasonalHat
+          className={size === 'sm' ? '-top-[11px] -left-[9px] size-[19px]' : '-top-[12px] -left-[10px] size-[21px]'}
+        />
       </span>
       <span className="text-[15px] font-semibold tracking-[-0.01em]">SMTracker</span>
     </span>
